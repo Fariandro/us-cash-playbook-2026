@@ -69,7 +69,7 @@
       <div>
         <h1 class="text-lg sm:text-xl font-semibold tracking-tight">50-State + DC Cash Product Suitability Matrix (2026)</h1>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-          IRA, Roth IRA &amp; HSA pinned &middot; 51-state matrix &middot; Product guide &amp; projected Fed rate timeline (Dec 19, 2026)
+          IRA/Roth/HSA pinned &middot; 51-state matrix &middot; Product guide, Fed rate timeline &amp; interactive Ladder Builder (Dec 19, 2026)
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -77,6 +77,7 @@
         <button id="view-buckets" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('buckets')">Archetype Map</button>
         <button id="view-products" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('products')">Product Guide</button>
         <button id="view-timeline" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('timeline')">Rate Timeline</button>
+        <button id="view-ladder" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('ladder')">Ladder Builder</button>
         <button id="theme-toggle" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer" onclick="toggleTheme()" aria-label="Toggle light/dark theme">Theme</button>
       </div>
     </div>
@@ -173,6 +174,10 @@
     <div id="buckets-wrap" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     <div id="products-wrap" class="hidden space-y-4"></div>
     <div id="timeline-wrap" class="hidden space-y-4"></div>
+    <div id="ladder-wrap" class="hidden space-y-4">
+      <div id="ladder-form"></div>
+      <div id="ladder-results" class="space-y-4"></div>
+    </div>
 
     <!-- Footnote -->
     <div class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row justify-between gap-1 pt-1">
@@ -1061,19 +1066,640 @@ function renderTimeline() {
   wrap.innerHTML = scenarioBar + chartCard + phaseCards + cycleTable + fomcTable;
 }
 
+// === INTERACTIVE TAX-AWARE & RATE-AWARE LADDER BUILDER (Dec 2026 Live Curves + IRS Rev. Proc. 2025-32) ===
+const BASE_STATE_RATES = {
+  "Alabama": 5.00, "Alaska": 0, "Arizona": 2.50, "Arkansas": 3.90, "California": 13.30,
+  "Colorado": 4.40, "Connecticut": 6.99, "Delaware": 6.60, "District of Columbia": 10.75, "Florida": 0,
+  "Georgia": 4.99, "Hawaii": 11.00, "Idaho": 5.30, "Illinois": 4.95, "Indiana": 2.95,
+  "Iowa": 3.80, "Kansas": 5.58, "Kentucky": 3.50, "Louisiana": 3.00, "Maine": 9.15,
+  "Maryland": 6.50, "Massachusetts": 9.00, "Michigan": 4.25, "Minnesota": 10.85, "Mississippi": 4.00,
+  "Missouri": 4.70, "Montana": 5.65, "Nebraska": 4.55, "Nevada": 0, "New Hampshire": 0,
+  "New Jersey": 10.75, "New Mexico": 5.90, "New York": 10.90, "North Carolina": 3.99, "North Dakota": 2.50,
+  "Ohio": 2.75, "Oklahoma": 4.50, "Oregon": 9.90, "Pennsylvania": 3.07, "Rhode Island": 5.99,
+  "South Carolina": 5.21, "South Dakota": 0, "Tennessee": 0, "Texas": 0, "Utah": 4.45,
+  "Vermont": 8.75, "Virginia": 5.75, "Washington": 0, "West Virginia": 4.58, "Wisconsin": 7.65, "Wyoming": 0
+};
+const LOCAL_TAX_PRESETS = {
+  "New York": [{ label: "NYC Resident (+3.876%)", pct: 3.876 }, { label: "Yonkers (+1.826% approx.)", pct: 1.826 }],
+  "Oregon": [{ label: "Portland / Multnomah SHS+PFA (+4.00%)", pct: 4.00 }, { label: "Metro SHS Only (+1.00%)", pct: 1.00 }],
+  "Maryland": [{ label: "High County / Balt. City (+3.20%)", pct: 3.20 }, { label: "Top Cap County (+3.30%)", pct: 3.30 }],
+  "Pennsylvania": [{ label: "Philadelphia SIT (+3.735% — exempts direct bank!)", pct: 3.735, isPhilly: true }],
+  "Indiana": [{ label: "Marion / Indianapolis LIT (+2.02%)", pct: 2.02 }, { label: "Max County LIT (+3.00%)", pct: 3.00 }],
+  "Kansas": [{ label: "Opting Local Intangibles (+2.00% typ.)", pct: 2.00 }, { label: "Max Intangibles (+3.00%)", pct: 3.00 }],
+  "Michigan": [{ label: "Detroit Resident (+2.40%)", pct: 2.40 }],
+  "Iowa": [{ label: "Max School Surtax (+0.76% eff.)", pct: 0.76 }]
+};
+const MONTHS_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+if (!state.ladder) {
+  state.ladder = {
+    acctType: "taxable",
+    stateName: "California",
+    filing: "mfj",
+    income: 450000,
+    localAdd: 0,
+    localLabel: "",
+    saltItemize: false,
+    manualOverride: false,
+    manualFed: 35,
+    manualNiit: 3.8,
+    manualState: 13.3,
+    enableTierB: false,
+    enableEdge: false,
+    age59Half: false,
+    nextId: 5,
+    rungs: [
+      { id: 1, label: "Emergency Buffer", amount: 40000, mode: "liquid", month: 1, year: 2027 },
+      { id: 2, label: "2026 Tax Bill", amount: 60000, mode: "date", month: 4, year: 2027 },
+      { id: 3, label: "Major Purchase", amount: 100000, mode: "date", month: 12, year: 2027 },
+      { id: 4, label: "3Y Goal / Down Pmt", amount: 150000, mode: "date", month: 12, year: 2029 }
+    ]
+  };
+}
+
+function interp(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  if (x >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    if (x >= x0 && x <= x1) return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+  }
+  return pts[pts.length - 1][1];
+}
+
+// Dec 18, 2026 home.treasury.gov Par Curve (%) & Dec 19, 2026 Direct Non-Call CD Ref (%)
+const TSY_CURVE = [[1, 4.31], [1.5, 4.35], [2, 4.44], [3, 4.42], [4, 4.52], [6, 4.61], [12, 4.74], [24, 4.81], [36, 4.82], [60, 4.82]];
+const CD_CURVE = [[6, 4.75], [12, 4.85], [24, 4.92], [36, 5.00], [60, 5.00]];
+
+function fedOrd2026(inc, filing) {
+  const tables = {
+    single: [[12400, 10],[50400, 12],[105700, 22],[201775, 24],[256225, 32],[640600, 35],[Infinity, 37]],
+    mfj:    [[24800, 10],[100800, 12],[211400, 22],[403550, 24],[512450, 32],[768700, 35],[Infinity, 37]],
+    hoh:    [[17700, 10],[67450, 12],[105700, 22],[201750, 24],[256200, 32],[640600, 35],[Infinity, 37]],
+  };
+  const t = tables[filing] || tables.mfj;
+  for (const [cap, rate] of t) if (inc <= cap) return rate;
+  return 37;
+}
+function fedLtcg2026(inc, filing) {
+  const t = {
+    single: [[49450, 0],[545500, 15],[Infinity, 20]],
+    mfj:    [[98900, 0],[613700, 15],[Infinity, 20]],
+    hoh:    [[66200, 0],[579600, 15],[Infinity, 20]],
+  }[filing] || [[98900, 0],[613700, 15],[Infinity, 20]];
+  for (const [cap, rate] of t) if (inc <= cap) return rate;
+  return 20;
+}
+
+function calcTaxProfile(L) {
+  const stName = L.stateName;
+  const baseSt = BASE_STATE_RATES[stName] || 0;
+  let fed = 0, niit = 0, ltcg = 0, stNom = 0, local = 0, note = "";
+
+  if (L.acctType === "ira") {
+    fed = 0; niit = 0; ltcg = 0; stNom = 0; local = 0;
+    note = "Qualified (IRA/Roth/401k): 0% current tax drag — rank strictly pre-tax.";
+  } else if (L.acctType === "hsa") {
+    fed = 0; niit = 0; ltcg = 0;
+    if (stName === "California" || stName === "New Jersey") {
+      stNom = baseSt;
+      note = stName + " HSA NON-CONFORMITY: HSA earnings are taxed annually by " + stName + "!";
+    } else {
+      stNom = 0;
+      note = "HSA tax-free federally & in " + stName + " (0% current tax drag).";
+    }
+  } else if (L.acctType === "trust") {
+    fed = L.income <= 3300 ? 10 : L.income <= 11700 ? 24 : L.income <= 16000 ? 35 : 37;
+    niit = L.income > 16000 ? 3.8 : 0;
+    ltcg = L.income <= 3300 ? 0 : L.income <= 16250 ? 15 : 20;
+    stNom = baseSt;
+    local = L.localAdd || 0;
+    note = "Irrevocable Trust compressed brackets: 37%+3.8% NIIT starts >$16,000!";
+  } else if (L.acctType === "ccorp") {
+    fed = 21; niit = 0; ltcg = 21;
+    stNom = baseSt;
+    local = 0;
+    note = "C-Corp: 21% flat federal, 0% NIIT; Schwab bars retail Prime/Muni MMFs.";
+  } else {
+    fed = fedOrd2026(L.income, L.filing);
+    const niitThresh = L.filing === "mfj" ? 250000 : 200000;
+    niit = L.income > niitThresh ? 3.8 : 0;
+    ltcg = fedLtcg2026(L.income, L.filing);
+    // Estimate state rate roughly (use top rate when high income, else scaled proxy for graduated states)
+    stNom = (baseSt === 0) ? 0 : (L.income >= 200000 ? baseSt : (["California","New York","Oregon","Minnesota","New Jersey","District of Columbia","Hawaii","Maine","Maryland","Vermont"].includes(stName) ? Math.min(baseSt, L.income < 75000 ? 5.0 : baseSt * 0.72) : baseSt));
+    if (stName === "California") stNom = L.income > 1000000 ? 13.3 : L.income > 768213 ? 12.3 : L.income > 400000 ? 11.3 : L.income > 140000 ? 9.3 : 8.0;
+    if (stName === "Minnesota" && L.income <= 1000000) stNom = L.income > 203150 ? 9.85 : 7.85;
+    if (stName === "Massachusetts" && L.income <= 1083150) stNom = 5.00;
+    if (stName === "Maine" && L.income <= (L.filing === "mfj" ? 1500000 : 1000000)) stNom = 7.15;
+    if (stName === "Alabama") stNom = +(baseSt * (1 - fed / 100)).toFixed(2);
+    local = L.localAdd || 0;
+    note = "2026 IRS Rev. Proc. 2025-32 auto-calc (approx. graduated state bracket; override anytime).";
+  }
+
+  if (L.manualOverride) {
+    fed = Math.max(0, Math.min(50, parseFloat(L.manualFed) || 0));
+    niit = Math.max(0, Math.min(10, parseFloat(L.manualNiit) || 0));
+    stNom = Math.max(0, Math.min(25, parseFloat(L.manualState) || 0));
+    local = 0;
+    ltcg = fed >= 37 ? 20 : fed >= 22 ? 15 : 0;
+    note = "Manual Tax Override active.";
+  }
+
+  const isPhilly = !L.manualOverride && stName === "Pennsylvania" && Math.abs((L.localAdd || 0) - 3.735) < 0.01 && L.acctType !== "ira" && L.acctType !== "hsa" && L.acctType !== "ccorp";
+  const stTotalRaw = stNom + local;
+  const stEff = (L.saltItemize && L.acctType === "taxable" && !L.manualOverride) ? stTotalRaw * (1 - fed / 100) : stTotalRaw;
+  const stBankEff = isPhilly ? ((L.saltItemize && L.acctType === "taxable") ? stNom * (1 - fed / 100) : stNom) : stEff; // Philly SIT exempts direct bank HYSA/CD!
+
+  return {
+    fed: fed / 100, niit: niit / 100, ltcg: ltcg / 100,
+    stEff: stEff / 100, stBankEff: stBankEff / 100, stNom: stNom / 100, local: local / 100,
+    isPhilly, note
+  };
+}
+
+function horizonMonths(rung) {
+  if (rung.mode === "liquid") return 0;
+  return Math.max(1, (parseInt(rung.year) - 2026) * 12 + (parseInt(rung.month) - 12));
+}
+
+function fmtMoney(n) {
+  return "$" + Math.round(n).toLocaleString("en-US");
+}
+
+function optimizeRung(rung, tax, L, totalPrincipal, scId) {
+  const m = horizonMonths(rung);
+  const amt = Math.max(0, parseFloat(rung.amount) || 0);
+  const st = L.stateName;
+  const isQual = L.acctType === "ira" || (L.acctType === "hsa" && st !== "California" && st !== "New Jersey");
+  const isEntity = L.acctType === "ccorp";
+  const isCliff50 = ["California","New York","Connecticut"].includes(st);
+  const isMuniTrap = ["Illinois","Iowa","Wisconsin","Oklahoma","District of Columbia"].includes(st);
+  const isMN = st === "Minnesota";
+  const isND = st === "North Dakota";
+  const fedN = tax.fed + tax.niit;
+  const allOrd = fedN + tax.stEff;
+  const allBank = fedN + tax.stBankEff;
+  const cands = [];
+
+  const push = (ticker, name, tier, gross, aty, taxTag, note) => {
+    cands.push({ ticker, name, tier, gross, aty, taxTag, note });
+  };
+
+  const tsyAtM = m === 0 ? 4.42 : interp(TSY_CURVE, m);
+  const cdAtM = m < 6 ? 4.60 : interp(CD_CURVE, m);
+  const ultraBonus = totalPrincipal >= 1000000;
+
+  if (m <= 3) {
+    // Liquid (0-3m)
+    push("Direct T-Bills (1–3M)", m === 0 ? "4–13w Treasury Bills" : m + "M Treasury Bill", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab");
+    push("TFLO", "iShares Tsy FRN ETF", "A", 4.13, 4.13 * (1 - fedN - tax.stEff * 0.0079), "99.21% U.S. (PASS)", "0.01 yr dur; best hike shield");
+    push("VBIL", "Vanguard 0–3M T-Bill ETF", "A", 4.02, 4.02 * (1 - fedN), "100% U.S. (PASS)", "Lowest ER 0.06%; intraday");
+    push(ultraBonus ? "SUTXX" : "SNSXX", ultraBonus ? "Schwab Tsy Ultra ($1M+)" : "Schwab Tsy Inv", "A", ultraBonus ? 3.98 : 3.83, (ultraBonus ? 3.98 : 3.83) * (1 - fedN), "Chk TY25 PDF*", "Manual sell T+1");
+    push("HYSA (Top FDIC)", "Direct Online HYSA", "A", 4.60, 4.60 * (1 - allBank), tax.isPhilly ? "Philly SIT-Exempt!" : "State-taxable", "≤$250k/bank FDIC");
+    if (L.enableTierB) {
+      push("CLOA", "iShares AAA CLO ETF", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "0.10 yr dur; credit beta");
+      push("JAAA", "Janus AAA CLO ETF", "B", 5.06, 5.06 * (1 - allOrd), "State-taxable", "0.12 yr dur; credit beta");
+      if (!isEntity) push(ultraBonus ? "SNAXX" : "SWVXX", ultraBonus ? "Schwab Prime Ultra ($1M+)" : "Schwab Prime Inv", "B", ultraBonus ? 4.16 : 4.01, (ultraBonus ? 4.16 : 4.01) * (1 - allOrd), "State-taxable", "Retail only; manual sell");
+    }
+    if (!isQual && !isEntity && !isMuniTrap && !isMN) {
+      if (st === "California") push(ultraBonus ? "SCAXX" : "SWKXX", "Schwab CA Muni MMF", "A", ultraBonus ? 2.84 : 2.69, ultraBonus ? 2.84 : 2.69, "Double-exempt", "Fed+CA exempt; retail only");
+      else if (st === "New York") push(ultraBonus ? "SNYXX" : "SWYXX", "Schwab NY Muni MMF", "A", ultraBonus ? 3.19 : 3.04, ultraBonus ? 3.19 : 3.04, "Triple-exempt", "Fed+NYS+NYC; retail only");
+      else if (isND) push("SWTXX", "Schwab Nat'l Muni MMF", "A", 2.98, 2.98, "Double-exempt (ND)", "ND exempts out-of-st munis!");
+      else push("SWTXX", "Schwab Nat'l Muni MMF", "A", 2.98, 2.98 * (1 - tax.stEff), "Fed-exempt", "Retail only; out-st taxed");
+    }
+  } else {
+    // Dated maturity (>3m)
+    push(m + "M Direct T-Bill/Note", "Treasury Maturity (" + MONTHS_SHORT[rung.month-1] + " " + rung.year + ")", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab; holds to par");
+    if (m >= 9 && m <= 15) push("IBTH", "iBonds Dec 2027 Tsy ETF", "A", 4.56, 4.56 * (1 - fedN), "99.84% U.S. (PASS)", "Self-liquidates Dec '27");
+    if (m >= 28 && m <= 42) push("IBTJ", "iBonds Dec 2029 Tsy ETF", "A", 4.82, 4.82 * (1 - fedN), "99.82% U.S. (PASS)", "Self-liquidates Dec '29");
+    if (tax.isPhilly) {
+      push("Direct Bank CD", m + "M Direct Bank CD", "A", cdAtM, cdAtM * (1 - allBank), "Philly SIT-Exempt!", "Skip brokered CDs in Philly!");
+    } else {
+      push("Non-Call CD", m + "M Non-Callable CD", "A", cdAtM, cdAtM * (1 - allOrd), "State-taxable", "Filter Non-Callable; ≤$240k/bank");
+    }
+    if (L.enableTierB) {
+      if (m >= 9 && m <= 15) push("IBDS", "iBonds Dec 2027 IG Corp", "B", 5.00, 5.00 * (1 - allOrd), "State-taxable", "IG credit; dec '27 liq.");
+      if (m >= 28 && m <= 42) push("IBDU", "iBonds Dec 2029 IG Corp", "B", 5.55, 5.55 * (1 - allOrd), "State-taxable", "IG credit; dec '29 liq.");
+      push("CLOA", "iShares AAA CLO ETF (float)", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "Floats w/ SOFR; credit beta");
+    }
+    if (!isQual && !isMuniTrap) {
+      const mYld = m <= 18 ? 3.19 : 3.28;
+      const mTk = m <= 18 ? "IBMP / 1Y Muni" : "IBMR / 3Y Muni";
+      if (!isND) push(mTk + " (Out-St)", "Nat'l Muni Bond/ETF", "A", mYld, mYld * (1 - tax.stEff), "Fed-exempt", "Check AMT-free");
+      if (isND) push(mTk, "Nat'l Muni (ND-Exempt)", "A", mYld, mYld, "Double-exempt (ND)", "ND exempts all states' munis!");
+      else if (st === "Virginia" && m >= 18) push("SCVA", "VA Interm. Muni ETF", "A", 3.28, 3.28, "Double-exempt (VA)", "$0 online ETF at Schwab");
+      else if (tax.stEff > 0.035 && !isMN) push(st + " Direct Muni", "In-State Direct Muni (" + m + "M)", "A", mYld, mYld, "Double-exempt*", "Buy direct CUSIP/state fund");
+    }
+    if (L.enableEdge && !isQual && m >= 12 && amt <= 10000) {
+      const effI = m < 60 ? 5.51 * (1 - 3 / m) : 5.51;
+      push("Series I Bond", "TreasuryDirect I-Bond", "E", effI, effI * (1 - fedN), "State-exempt", "3-mo penalty <5y; $10k/yr cap");
+    }
+    if (L.enableEdge && !isQual && L.age59Half && m >= 36 && !isEntity && L.acctType === "taxable") {
+      const yrs = m / 12;
+      const grossM = Math.pow(1 + 0.0565, yrs);
+      const netCagr = (Math.pow(1 + (grossM - 1) * (1 - allOrd), 1 / yrs) - 1) * 100;
+      push("3Y A- MYGA", "AM Best A- Fixed Annuity", "E", 5.65, netCagr, "Tax-def → ord. exit", "Insurer credit; age >59½");
+    }
+  }
+
+  // BOXX opt-in (Edge): evaluate with real state-specific quirks
+  if (L.enableEdge && !isQual && !isEntity) {
+    let bTax = (m >= 12 ? tax.ltcg : tax.fed) + tax.niit + tax.stEff;
+    let bNote = "§1258 audit risk! (LTCG >1 yr)";
+    if (st === "Missouri") { bTax = (m >= 12 ? tax.ltcg : tax.fed) + tax.niit; bNote = "0% MO cap-gain tax! (watch §1258)"; }
+    else if (st === "South Carolina" && m >= 12) { bTax = tax.ltcg + tax.niit + tax.stEff * 0.56; bNote = "44% SC LTCG cut (watch §1258)"; }
+    else if (st === "Arizona" && m >= 12) { bTax = tax.ltcg + tax.niit + tax.stEff * 0.75; bNote = "25% AZ LTCG cut (watch §1258)"; }
+    else if (st === "Montana" && m >= 12) { bTax = tax.ltcg + tax.niit + Math.min(tax.stEff, 0.041); bNote = "4.1% MT LTCG (watch §1258)"; }
+    else if (st === "Massachusetts" && m < 12) { bTax = tax.fed + tax.niit + 0.125; bNote = "MA 12.5% STCG TRAP!"; }
+    else if (st === "Washington" && m >= 12 && L.income > 290000) { bTax = tax.ltcg + tax.niit + 0.07; bNote = "WA 7% LTCG excise TRAP!"; }
+    else if (st === "Maryland" && m >= 12 && L.income > 350000) { bTax = tax.ltcg + tax.niit + tax.stEff + 0.02; bNote = "MD +2% LTCG surtax!"; }
+    push("BOXX", "Box-Spread ETF (4.71% imp.)", "E", 4.71, 4.71 * (1 - bTax), "LTCG* (§1258)", bNote);
+  }
+
+  cands.sort((a, b) => b.aty - a.aty);
+  const win = cands[0];
+  const run = cands[1] || win;
+  const spreadBps = Math.round((win.aty - run.aty) * 100);
+
+  // Rate-path tactical cue integrated with Rate Timeline scenario
+  let tactic = "Hold / Roll";
+  let tacticTone = "rating-O";
+  if (m <= 3) {
+    tactic = scId === "dove" ? "Keep lean; lock ≥1Y!" : "Stay Short / Float";
+    tacticTone = scId === "dove" ? "rating-C" : "rating-B";
+  } else if (m <= 15) {
+    if (scId === "base") { tactic = "Bridge 3–6M → Lock Jun '27"; tacticTone = "rating-C"; }
+    else if (scId === "hawk") { tactic = "Stay Floating → Roll Q2 '27"; tacticTone = "rating-C"; }
+    else { tactic = "Lock NOW (cut risk)"; tacticTone = "rating-B"; }
+  } else {
+    if (scId === "base") { tactic = "Leg 50% Now / 50% Mid-'27"; tacticTone = "rating-B"; }
+    else if (scId === "hawk") { tactic = "Wait — Bridge Short to H2 '27"; tacticTone = "rating-X"; }
+    else { tactic = "Lock Full 2–3Y NOW!"; tacticTone = "rating-B"; }
+  }
+
+  const yrs = m === 0 ? 1 : m / 12;
+  const afterTaxDollars = m === 0 ? amt * (win.aty / 100) : amt * (Math.pow(1 + win.aty / 100, yrs) - 1);
+  const sweepDollars = m === 0 ? amt * 0.0001 * (1 - allOrd) : amt * (Math.pow(1 + 0.0001 * (1 - allOrd), yrs) - 1);
+  const hysaDollars = m === 0 ? amt * 0.046 * (1 - allBank) : amt * (Math.pow(1 + 0.046 * (1 - allBank), yrs) - 1);
+
+  return { rung, m, amt, yrs, win, run, spreadBps, tactic, tacticTone, afterTaxDollars, sweepDollars, hysaDollars, isCliff50, isMuniTrap };
+}
+
+function buildLadderSvg(plan) {
+  const valid = plan.filter(p => p.amt > 0);
+  if (!valid.length) return `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">Add a dollar amount above $0 to visualize your ladder.</div>`;
+  const W = 860, H = 235, padL = 48, padR = 24, padT = 30, padB = 56;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxAmt = Math.max(...valid.map(p => p.amt), 1);
+  const slot = plotW / valid.length;
+  const barW = Math.min(96, Math.max(38, slot * 0.64));
+
+  const bars = valid.map((p, i) => {
+    const cx = padL + i * slot + slot / 2;
+    const h = Math.max(18, (p.amt / maxAmt) * (plotH - 12));
+    const y = padT + plotH - h;
+    const fill = p.win.tier === "E" ? "var(--warning)" : (p.win.tier === "B" ? "var(--accent)" : "var(--primary)");
+    const dateLbl = p.m === 0 ? "Liquid" : MONTHS_SHORT[p.rung.month - 1] + " '" + String(p.rung.year).slice(2);
+    const shortTk = p.win.ticker.replace("Direct ", "").replace("Non-Call ", "").slice(0, 14);
+    return `<rect x="${(cx - barW/2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}" opacity="0.88"/>
+      <text x="${cx.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${p.win.aty.toFixed(2)}%</text>
+      <text x="${cx.toFixed(1)}" y="${(padT + plotH + 18)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${dateLbl}</text>
+      <text x="${cx.toFixed(1)}" y="${(padT + plotH + 34)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${shortTk}</text>
+      <text x="${cx.toFixed(1)}" y="${(padT + plotH + 49)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${Math.round(p.amt/1000)}k</text>`;
+  }).join("");
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[540px]" role="img" aria-label="Optimized Cash Maturity Ladder Chart">
+    <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1.2"/>
+    ${bars}
+  </svg>`;
+}
+
+function setLadderField(k, v, rebuildForm) {
+  state.ladder[k] = v;
+  if (k === "stateName") { state.ladder.localAdd = 0; state.ladder.localLabel = ""; }
+  if (rebuildForm) renderLadderForm();
+  renderLadderResults();
+}
+function setRungField(id, k, v) {
+  const r = state.ladder.rungs.find(x => x.id === id);
+  if (!r) return;
+  r[k] = (k === "amount" || k === "month" || k === "year") ? (parseFloat(v) || 0) : v;
+  if (k === "mode") renderLadderForm();
+  renderLadderResults();
+}
+function addRung() {
+  const L = state.ladder;
+  L.rungs.push({ id: L.nextId++, label: "Cash Goal", amount: 50000, mode: "date", month: 6, year: 2028 });
+  renderLadderForm();
+  renderLadderResults();
+}
+function removeRung(id) {
+  if (state.ladder.rungs.length <= 1) return;
+  state.ladder.rungs = state.ladder.rungs.filter(x => x.id !== id);
+  renderLadderForm();
+  renderLadderResults();
+}
+function applyLadderPreset(kind) {
+  const L = state.ladder;
+  if (kind === "taxhome") {
+    L.rungs = [
+      { id: 1, label: "Emergency Buffer", amount: 40000, mode: "liquid", month: 1, year: 2027 },
+      { id: 2, label: "2026 Tax Bill", amount: 60000, mode: "date", month: 4, year: 2027 },
+      { id: 3, label: "Major Purchase", amount: 100000, mode: "date", month: 12, year: 2027 },
+      { id: 4, label: "3Y Down Payment", amount: 150000, mode: "date", month: 12, year: 2029 }
+    ];
+  } else if (kind === "biz") {
+    L.rungs = [
+      { id: 1, label: "Payroll / Op Cash", amount: 150000, mode: "liquid", month: 1, year: 2027 },
+      { id: 2, label: "Q1 Est. Tax", amount: 75000, mode: "date", month: 4, year: 2027 },
+      { id: 3, label: "Q2 Est. Tax", amount: 75000, mode: "date", month: 6, year: 2027 },
+      { id: 4, label: "Q3 Est. Tax", amount: 75000, mode: "date", month: 9, year: 2027 },
+      { id: 5, label: "Q4 / Year-End", amount: 125000, mode: "date", month: 1, year: 2028 }
+    ];
+  } else {
+    L.rungs = [
+      { id: 1, label: "Year 1 Living", amount: 100000, mode: "date", month: 6, year: 2027 },
+      { id: 2, label: "Year 2 Living", amount: 100000, mode: "date", month: 6, year: 2028 },
+      { id: 3, label: "Year 3 Living", amount: 100000, mode: "date", month: 6, year: 2029 }
+    ];
+  }
+  L.nextId = 10;
+  renderLadderForm();
+  renderLadderResults();
+}
+
+function renderLadderForm() {
+  const L = state.ladder;
+  const host = document.getElementById("ladder-form");
+  const localOpts = LOCAL_TAX_PRESETS[L.stateName] || [];
+  const stateOpts = RAW.map(r => `<option value="${r[0]}" ${r[0] === L.stateName ? "selected" : ""}>${r[0]}</option>`).join("");
+
+  host.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-12 gap-3">
+    <!-- Left: Tax & Account Profile -->
+    <div class="xl:col-span-5 rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2.5 text-xs">
+      <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-2">
+        <h2 class="text-sm font-semibold">1. Tax &amp; Account Profile</h2>
+        <label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]">
+          <input type="checkbox" ${L.manualOverride ? "checked" : ""} onchange="setLadderField('manualOverride', this.checked, true)" class="accent-[var(--primary)]"/>
+          Manual Override
+        </label>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">Account Type</span>
+          <select onchange="setLadderField('acctType', this.value, true)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            <option value="taxable" ${L.acctType==="taxable"?"selected":""}>Taxable (Indiv / Joint)</option>
+            <option value="ira" ${L.acctType==="ira"?"selected":""}>IRA / Roth / 401(k)</option>
+            <option value="hsa" ${L.acctType==="hsa"?"selected":""}>HSA (CA/NJ aware)</option>
+            <option value="trust" ${L.acctType==="trust"?"selected":""}>Irrevocable Trust</option>
+            <option value="ccorp" ${L.acctType==="ccorp"?"selected":""}>C-Corp / Operating Biz</option>
+          </select>
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">State (50 + DC)</span>
+          <select onchange="setLadderField('stateName', this.value, true)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">${stateOpts}</select>
+        </label>
+      </div>
+      ${L.manualOverride ? `
+      <div class="grid grid-cols-3 gap-2">
+        <label class="space-y-1"><span class="text-[var(--muted-foreground)]">Fed %</span><input type="number" step="0.5" value="${L.manualFed}" oninput="setLadderField('manualFed', this.value, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums"/></label>
+        <label class="space-y-1"><span class="text-[var(--muted-foreground)]">NIIT %</span><input type="number" step="0.1" value="${L.manualNiit}" oninput="setLadderField('manualNiit', this.value, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums"/></label>
+        <label class="space-y-1"><span class="text-[var(--muted-foreground)]">State+Loc %</span><input type="number" step="0.1" value="${L.manualState}" oninput="setLadderField('manualState', this.value, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums"/></label>
+      </div>` : `
+      <div class="grid grid-cols-2 gap-2">
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">Filing Status</span>
+          <select onchange="setLadderField('filing', this.value, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+            <option value="mfj" ${L.filing==="mfj"?"selected":""}>Married Joint (MFJ)</option>
+            <option value="single" ${L.filing==="single"?"selected":""}>Single</option>
+            <option value="hoh" ${L.filing==="hoh"?"selected":""}>Head of Household</option>
+          </select>
+        </label>
+        <label class="space-y-1">
+          <span class="text-[var(--muted-foreground)]">Est. Taxable Income ($)</span>
+          <input type="number" step="10000" min="0" value="${L.income}" oninput="setLadderField('income', parseFloat(this.value)||0, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums"/>
+        </label>
+      </div>
+      ${localOpts.length && L.acctType !== "ira" && L.acctType !== "ccorp" ? `
+      <div class="space-y-1">
+        <span class="text-[var(--muted-foreground)]">Local Unearned Tax (${L.stateName})</span>
+        <select onchange="setLadderField('localAdd', parseFloat(this.value)||0, false)" class="w-full px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+          <option value="0" ${L.localAdd==0?"selected":""}>None / Outside taxing city</option>
+          ${localOpts.map(o => `<option value="${o.pct}" ${Math.abs(L.localAdd - o.pct) < 0.001 ? "selected" : ""}>${o.label}</option>`).join("")}
+        </select>
+      </div>` : ""}
+      ${L.acctType === "taxable" ? `<label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]">
+        <input type="checkbox" ${L.saltItemize ? "checked" : ""} onchange="setLadderField('saltItemize', this.checked, false)" class="accent-[var(--primary)]"/>
+        Itemizing below $40,400 SALT cap (2026 OBBBA deduction)
+      </label>` : ""}`}
+
+      <div class="pt-2 border-t border-[var(--card-border)] space-y-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${L.enableTierB ? "checked" : ""} onchange="setLadderField('enableTierB', this.checked, false)" class="accent-[var(--primary)]"/>Tier B (CLOA/IBDS/U)</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${L.enableEdge ? "checked" : ""} onchange="setLadderField('enableEdge', this.checked, true)" class="accent-[var(--primary)]"/>Edge (BOXX/MYGA/I-Bond)</label>
+          ${L.enableEdge ? `<label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]"><input type="checkbox" ${L.age59Half ? "checked" : ""} onchange="setLadderField('age59Half', this.checked, false)" class="accent-[var(--primary)]"/>Age ≥ 59½</label>` : ""}
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)] mr-1">Rate Path:</span>
+          ${Object.values(SCENARIOS).map(s => `<button onclick="state.scenario='${s.id}'; renderLadderForm(); renderLadderResults();" class="px-2 py-1 rounded border border-[var(--border)] cursor-pointer ${state.scenario === s.id ? "chip-active" : "bg-[var(--background)]"}">${s.short}</button>`).join("")}
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Cash-Need Rungs -->
+    <div class="xl:col-span-7 rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <h2 class="text-sm font-semibold">2. Target Cash-Need Dates &amp; Amounts</h2>
+        <div class="flex flex-wrap items-center gap-1">
+          <button onclick="applyLadderPreset('taxhome')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">Tax + Home</button>
+          <button onclick="applyLadderPreset('biz')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">Biz Taxes</button>
+          <button onclick="applyLadderPreset('retire')" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">3Y Bridge</button>
+          <button onclick="addRung()" class="px-2 py-1 rounded chip-active font-medium cursor-pointer">+ Add Rung</button>
+        </div>
+      </div>
+      <div class="space-y-1.5 overflow-x-auto">
+        ${L.rungs.map(r => `<div class="grid grid-cols-12 gap-1.5 items-center min-w-[490px]">
+          <input type="text" value="${r.label.replace(/"/g, "&quot;")}" oninput="setRungField(${r.id}, 'label', this.value)" placeholder="Label" class="col-span-3 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]"/>
+          <input type="number" step="5000" min="0" value="${r.amount}" oninput="setRungField(${r.id}, 'amount', this.value)" class="col-span-3 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] tabular-nums"/>
+          <select onchange="setRungField(${r.id}, 'mode', this.value)" class="col-span-2 px-1.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">
+            <option value="liquid" ${r.mode==="liquid"?"selected":""}>Liquid</option>
+            <option value="date" ${r.mode==="date"?"selected":""}>By Date</option>
+          </select>
+          ${r.mode === "liquid" ? `<div class="col-span-3 px-2 py-1.5 text-[var(--muted-foreground)]">0–3m reserve</div>` : `
+          <div class="col-span-3 grid grid-cols-2 gap-1">
+            <select onchange="setRungField(${r.id}, 'month', this.value)" class="px-1 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">
+              ${MONTHS_SHORT.map((mn, i) => `<option value="${i+1}" ${r.month==i+1?"selected":""}>${mn}</option>`).join("")}
+            </select>
+            <select onchange="setRungField(${r.id}, 'year', this.value)" class="px-1 py-1.5 rounded border border-[var(--border)] bg-[var(--background)]">
+              ${[2027,2028,2029,2030,2031].map(y => `<option value="${y}" ${r.year==y?"selected":""}>${y}</option>`).join("")}
+            </select>
+          </div>`}
+          <button onclick="removeRung(${r.id})" class="col-span-1 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] hover:text-[var(--error)] cursor-pointer" title="Remove rung">&times;</button>
+        </div>`).join("")}
+      </div>
+      <div class="text-[var(--muted-foreground)] pt-1">Tip: Use <strong>Liquid</strong> for rolling emergency/opportunity cash, and <strong>By Date</strong> for hard-dated bills, closings, tuition, or tax payments.</div>
+    </div>
+  </div>`;
+}
+
+function getCurrentLadderPlan() {
+  const L = state.ladder;
+  const tax = calcTaxProfile(L);
+  const sorted = [...L.rungs].sort((a, b) => horizonMonths(a) - horizonMonths(b));
+  const totalPrincipal = sorted.reduce((s, r) => s + Math.max(0, parseFloat(r.amount) || 0), 0);
+  const plan = sorted.map(r => optimizeRung(r, tax, L, totalPrincipal, state.scenario || "base"));
+  return { L, tax, totalPrincipal, plan };
+}
+
+function exportLadderCsv() {
+  const { L, tax, plan } = getCurrentLadderPlan();
+  const hdr = ["Label","Amount ($)","Target Date","Horizon (mos)","Best Vehicle","Tier","Gross Yield %","After-Tax Yield %","Runner-Up","Delta vs Runner-Up (bps)","Rate-Path Action","Est. After-Tax $ Earned","Tax Note"];
+  const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = plan.map(p => [
+    p.rung.label, p.amt, p.m === 0 ? "Liquid (0-3m)" : MONTHS_SHORT[p.rung.month-1] + " " + p.rung.year, p.m,
+    p.win.ticker, p.win.tier, p.win.gross.toFixed(2), p.win.aty.toFixed(2),
+    p.run.ticker, p.spreadBps, p.tactic, Math.round(p.afterTaxDollars), p.win.taxTag
+  ].map(esc).join(","));
+  const csv = [hdr.map(esc).join(","), ...rows].join("\n");
+  try {
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cash-ladder-${L.stateName.toLowerCase().replace(/\s+/g,"-")}-${L.acctType}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {}
+}
+
+function renderLadderResults() {
+  const host = document.getElementById("ladder-results");
+  const { L, tax, totalPrincipal, plan } = getCurrentLadderPlan();
+  const denom = Math.max(totalPrincipal, 1);
+  const blendedGross = plan.reduce((s, p) => s + p.amt * p.win.gross, 0) / denom;
+  const blendedAty = plan.reduce((s, p) => s + p.amt * p.win.aty, 0) / denom;
+  const combOrd = tax.fed + tax.niit + tax.stEff;
+  const blendedTey = combOrd < 0.99 ? blendedAty / (1 - combOrd) : blendedAty;
+  const avgMonths = plan.reduce((s, p) => s + p.amt * (p.m === 0 ? 1.5 : p.m), 0) / denom;
+  const totEarned = plan.reduce((s, p) => s + p.afterTaxDollars, 0);
+  const totSweep = plan.reduce((s, p) => s + p.sweepDollars, 0);
+  const totHysa = plan.reduce((s, p) => s + p.hysaDollars, 0);
+  const vsSweep = totEarned - totSweep;
+  const vsHysa = totEarned - totHysa;
+
+  // Dynamic compliance & Schwab alerts
+  const alerts = [];
+  if (totalPrincipal >= 1000000) alerts.push("<strong>$1M+ Schwab Ultra Unlocked:</strong> Eligible for <code>SUTXX</code> (3.98%) / <code>SNAXX</code> (4.16%) / <code>SCAXX</code> (2.84%) / <code>SNYXX</code> (3.19%) — +15 bps over Investor shares.");
+  if (plan.some(p => p.win.ticker.includes("CD") && p.amt > 240000)) alerts.push("<strong>FDIC Limit Alert:</strong> Split brokered CDs ≤<strong>$240k per bank charter</strong> (leaves room for accrued interest) or move overflow to direct U.S. Treasuries.");
+  if (L.acctType === "hsa" && (L.stateName === "California" || L.stateName === "New Jersey")) alerts.push("<strong>CA / NJ HSA Trap:</strong> " + L.stateName + " taxes annual HSA interest/dividends — stick to state-exempt T-Bills/<code>VBIL</code>/<code>TFLO</code>/state munis inside this HSA!");
+  if (tax.isPhilly) alerts.push("<strong>Philadelphia SIT Active (3.735%):</strong> Brokered CDs &amp; taxable MMFs face <strong>6.805%</strong> combined tax; optimizer routes taxable cash to direct <strong>bank</strong> HYSAs/CDs or Treasuries.");
+  if (L.acctType === "ccorp") alerts.push("<strong>Schwab Entity Rule:</strong> Retail-only Prime/Muni MMFs (<code>SWVXX</code>/<code>SNAXX</code>/<code>SWTXX</code>/<code>SWKXX</code>/<code>SWYXX</code>) are strictly excluded for C-Corps/entities.");
+  if (["California","New York","Connecticut"].includes(L.stateName) && L.acctType !== "ira") alerts.push("<strong>50% Quarterly Cliff (" + L.stateName + "):</strong> Repo-heavy <code>SPAXX</code> fails (0% exempt!). Only verified 50%-PASS ETFs/direct T-Bills are used.");
+  if (["Illinois","Iowa","Wisconsin","Oklahoma","District of Columbia"].includes(L.stateName) && L.acctType !== "ira") alerts.push("<strong>Muni-Trap State (" + L.stateName + "):</strong> Generic muni funds are NOT exempt — optimizer blocks generic munis here.");
+
+  const taxPills = `<div class="flex flex-wrap items-center gap-2 text-xs">
+    <span class="px-2 py-0.5 rounded rating-O tabular-nums">Fed ${(tax.fed*100).toFixed(1)}% + NIIT ${(tax.niit*100).toFixed(1)}%</span>
+    <span class="px-2 py-0.5 rounded rating-O tabular-nums">State+Local Eff. ${(tax.stEff*100).toFixed(2)}%</span>
+    <span class="px-2 py-0.5 rounded rating-B tabular-nums">Combined Ord. ${((tax.fed+tax.niit+tax.stEff)*100).toFixed(2)}%</span>
+    <span class="text-[var(--muted-foreground)]">${tax.note}</span>
+  </div>`;
+
+  const kpis = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted-foreground)]">Total Ladder Principal</div>
+      <div class="text-xl font-semibold tabular-nums mt-0.5">${fmtMoney(totalPrincipal)}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${plan.length} rungs &middot; wtd avg ${avgMonths.toFixed(1)} mos</div>
+    </div>
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted-foreground)]">Blended After-Tax Yield</div>
+      <div class="text-xl font-semibold tabular-nums text-[var(--success)] mt-0.5">${blendedAty.toFixed(2)}%</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Gross ${blendedGross.toFixed(2)}% &middot; TEY ${blendedTey.toFixed(2)}%</div>
+    </div>
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted-foreground)]">Est. After-Tax Interest</div>
+      <div class="text-xl font-semibold tabular-nums mt-0.5">${fmtMoney(totEarned)}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Over each rung horizon (liquid = 1 yr)</div>
+    </div>
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+      <div class="text-xs text-[var(--muted-foreground)]">Extra vs. Schwab Sweep</div>
+      <div class="text-xl font-semibold tabular-nums text-[var(--primary)] mt-0.5">+${fmtMoney(vsSweep)}</div>
+      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${vsHysa >= 0 ? "+" : ""}${fmtMoney(vsHysa)} vs. 4.60% HYSA</div>
+    </div>
+  </div>`;
+
+  const svgCard = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h3 class="text-sm font-semibold">Optimized Maturity Ladder (ATY % &amp; Winning Vehicle)</h3>
+      <button onclick="exportLadderCsv()" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer">Export Ladder CSV</button>
+    </div>
+    <div class="overflow-x-auto">${buildLadderSvg(plan)}</div>
+  </div>`;
+
+  const rows = plan.map(p => {
+    const dt = p.m === 0 ? "Liquid (0–3m)" : `${MONTHS_SHORT[p.rung.month-1]} ${p.rung.year} (${p.m}m)`;
+    const tone = p.win.tier === "E" ? "rating-C" : (p.win.tier === "B" ? "rating-O" : "rating-B");
+    return `<tr>
+      <td class="py-2 pr-2 font-medium">${p.rung.label}</td>
+      <td class="py-2 px-2 text-right tabular-nums">${fmtMoney(p.amt)}</td>
+      <td class="py-2 px-2 whitespace-nowrap tabular-nums">${dt}</td>
+      <td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium ${tone}">${p.win.ticker}</span></td>
+      <td class="py-2 px-2 text-right tabular-nums">${p.win.gross.toFixed(2)}%</td>
+      <td class="py-2 px-2 text-right tabular-nums font-semibold text-[var(--success)]">${p.win.aty.toFixed(2)}%</td>
+      <td class="py-2 px-2 text-[var(--muted-foreground)] whitespace-nowrap">${p.run.ticker} <span class="tabular-nums">(+${p.spreadBps} bp)</span></td>
+      <td class="py-2 px-2 text-center whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium ${p.tacticTone}">${p.tactic}</span></td>
+      <td class="py-2 pl-2 text-right tabular-nums font-medium">${fmtMoney(p.afterTaxDollars)}</td>
+    </tr>`;
+  }).join("");
+
+  const tblCard = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+    <h3 class="text-sm font-semibold">Rung-by-Rung Execution Schedule (${SCENARIOS[state.scenario || "base"].short} Rate Path)</h3>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-2 font-medium">Rung</th>
+            <th class="py-1.5 px-2 text-right font-medium">Amount</th>
+            <th class="py-1.5 px-2 font-medium">Target Date</th>
+            <th class="py-1.5 px-2 font-medium">Optimal Pick</th>
+            <th class="py-1.5 px-2 text-right font-medium">Gross</th>
+            <th class="py-1.5 px-2 text-right font-medium">ATY</th>
+            <th class="py-1.5 px-2 font-medium">Runner-Up (&Delta;)</th>
+            <th class="py-1.5 px-2 text-center font-medium">Rate-Path Action</th>
+            <th class="py-1.5 pl-2 text-right font-medium">Est. Net $</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--card-border)]">${rows}</tbody>
+      </table>
+    </div>
+    ${alerts.length ? `<div class="pt-2 space-y-1 text-xs border-t border-[var(--card-border)]">${alerts.map(a => `<div class="p-2 rounded bg-[var(--background)] border border-[var(--card-border)]">&#9888; ${a}</div>`).join("")}</div>` : ""}
+    <p class="text-xs text-[var(--muted-foreground)]">Interpolated from Dec 18, 2026 Treasury Par Curve &amp; Dec 19, 2026 direct non-callable CD ref. Educational optimizer only — confirm live Schwab CUSIP yields, non-callable flags, and AMT status before trading.</p>
+  </div>`;
+
+  host.innerHTML = taxPills + kpis + svgCard + tblCard;
+}
+
+function renderLadder() {
+  if (!document.getElementById("ladder-form").innerHTML) renderLadderForm();
+  renderLadderResults();
+}
+
 function render() {
   const arr = getFiltered();
   const isTimeline = state.view === "timeline";
-  document.getElementById("state-kpis").classList.toggle("hidden", isTimeline);
-  document.getElementById("state-controls").classList.toggle("hidden", isTimeline);
+  const isLadder = state.view === "ladder";
+  const hideStateBar = isTimeline || isLadder;
+  document.getElementById("state-kpis").classList.toggle("hidden", hideStateBar);
+  document.getElementById("state-controls").classList.toggle("hidden", hideStateBar);
   document.getElementById("matrix-wrap").classList.toggle("hidden", state.view !== "matrix");
   document.getElementById("buckets-wrap").classList.toggle("hidden", state.view !== "buckets");
   document.getElementById("products-wrap").classList.toggle("hidden", state.view !== "products");
   document.getElementById("timeline-wrap").classList.toggle("hidden", !isTimeline);
+  document.getElementById("ladder-wrap").classList.toggle("hidden", !isLadder);
   if (state.view === "matrix") renderMatrix(arr);
   else if (state.view === "buckets") renderBuckets(arr);
   else if (state.view === "products") renderProducts();
-  else renderTimeline();
+  else if (isTimeline) renderTimeline();
+  else renderLadder();
 }
 
 function setBracket(b) {
@@ -1095,7 +1721,7 @@ function setFilter(f) {
 
 function setView(v) {
   state.view = v;
-  ["matrix","buckets","products","timeline"].forEach(k => {
+  ["matrix","buckets","products","timeline","ladder"].forEach(k => {
     const el = document.getElementById("view-" + k);
     el.className = "px-2.5 py-1.5 rounded-md border border-[var(--border)] font-medium cursor-pointer " + (k === v ? "chip-active" : "bg-[var(--card)] text-[var(--foreground)]");
   });
