@@ -571,10 +571,14 @@ const PRODUCTS = [
     what: "Holds ~1Y U.S. Treasury Floating Rate Notes (FRNs) whose coupons reset weekly off the 13-week T-Bill auction + spread.",
     useWhen: "You want top live SEC yield among Treasury ETFs (+11–14 bps over VBIL/SGOV), near-zero rate-hike shock (−0.01%), Qualified-account cash, or a wash-sale swap partner for SGOV/VBIL.",
     skipWhen: "Rates are falling fast (fixed T-Bills keep the higher coupon ~4–6 wks longer) or you want the lowest ER (0.06% VBIL)." },
-  { cat: "tsy", ticker: "IBTH / IBTJ", name: "iShares iBonds Treasuries (2027 / 2029)", tier: "Tier C", yld: "4.56% / 4.82% YTM", dur: "0.53 / 2.34 yr", er: "0.07%", tax: "99.84% / 99.82% (TY25 PASS)", schwab: "$0 online ETF",
-    what: "Defined-maturity Treasury ETFs that liquidate back into cash in Dec 2027 (IBTH) and Dec 2029 (IBTJ).",
+  { cat: "tsy", ticker: "IBTH / IBTI / IBTJ", name: "iShares iBonds Treasuries (2027 / 2028 / 2029)", tier: "Tier C", yld: "4.56% / 4.81% / 4.82% YTM", dur: "0.53 / 1.46 / 2.34 yr", er: "0.07%", tax: "99.84% / ~99.8%* / 99.82% (PASS)", schwab: "$0 online ETF",
+    what: "Defined-maturity Treasury ETFs that liquidate back into cash in Dec 2027 (IBTH), Dec 2028 (IBTI, 4.72% 30d SEC), and Dec 2029 (IBTJ).",
     useWhen: "You want a date-certain Treasury ladder inside a single ticker (no manual bond rolling) with clean CA/NY/CT 50%-cliff pass status.",
-    skipWhen: "IBTH vs. direct 1Y T-Bill (direct pays 4.74% vs. IBTH 4.56% YTM since IBTH matures mid-to-late 2027). Note PA taxes sale gains on post-1994 Treasuries." },
+    skipWhen: "IBTH vs. direct 1Y T-Bill (direct pays 4.74% vs. IBTH 4.56% YTM since IBTH matures mid-to-late 2027). Note PA taxes sale gains on post-1994 Treasuries. (*Verify IBTI's exact TY 2025/2026 % PDF before filing.)" },
+  { cat: "tsy", ticker: "VGSH", name: "Vanguard Short-Term Treasury ETF (1–3Y)", tier: "Tier C", yld: "4.77% 30d SEC", dur: "1.80 yr (−1.80%)", er: "0.03%", tax: "100.00% U.S. (TY25 PASS)", schwab: "$0 online ETF",
+    what: "Rolling 1–3 year U.S. Treasury ETF with no fixed maturity date; maintains a constant ~1.80 yr effective duration.",
+    useWhen: "Perpetual 1–3Y sovereign cash sleeve or 1-click rolling Treasury alternative when no fixed liquidation date is required.",
+    skipWhen: "Hard-dated liability where you cannot risk −1.80% price drag on a +100 bps hike (use direct T-Notes or IBTH/IBTI/IBTJ instead)." },
   // MMFs & HYSA
   { cat: "mmf", ticker: "SNSXX / SUTXX", name: "Schwab U.S. Treasury MMF (Inv / Ultra)", tier: "Tier A", yld: "3.83% / 3.98% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "TY25 % UNVERIFIED (chk PDF)", schwab: "Native $0 / $1M min · Manual sell",
     what: "Schwab-native pure U.S. Treasury money market funds; open to BOTH individuals and entities/C-Corps.",
@@ -606,14 +610,18 @@ const PRODUCTS = [
     useWhen: "Longer-term (18–24+ mos or 5+ yrs) inflation-protected reserve in high-tax states (no state tax, federal deferral until redemption).",
     skipWhen: "Hard 12-month horizon (3-mo penalty trims 5.51% → ~4.13% pre-tax, losing to 1Y T-Bill 4.74%!) or large cash balances (capped at $10k/yr)." },
   // Munis
-  { cat: "muni", ticker: "SWTXX / IBMP / IBMR / SUB", name: "National Municipal Funds & ETFs", tier: "Tier A/B", yld: "2.98% / 3.19% / 3.28% / 3.26%", dur: "0.00–1.95 yr", er: "0.07–0.10% (ETFs)", tax: "Fed-exempt · Usually state-taxed", schwab: "SWTXX retail only · ETFs $0",
-    what: "Federally tax-exempt municipal bond funds/MMFs spanning all states. Check AMT-Free status if client is near AMT.",
+  { cat: "muni", ticker: "SWTXX / IBMP / IBMQ / IBMR / SUB", name: "National Municipal Funds & ETFs", tier: "Tier A/B", yld: "2.98% / 3.19% / 3.18% / 3.28% / 3.05% SEC", dur: "0.00–2.18 yr", er: "0.07–0.10% (ETFs)", tax: "Fed-exempt · Usually state-taxed", schwab: "SWTXX retail only · ETFs $0",
+    what: "Federally tax-exempt municipal bond funds/MMFs spanning all states: Dec '27 (IBMP), Dec '28 (IBMQ, 2.99% SEC, 1.34 yr dur), Dec '29 (IBMR), and rolling short muni SUB (1.95 yr dur). Check AMT-Free status.",
     useWhen: "35%+NIIT / 37%+NIIT / Irrevocable Trusts (>$16k) in 0%-tax states (FL/TX/NH/NV/SD/TN/WY/AK) OR North Dakota (rare state that exempts out-of-state munis!).",
     skipWhen: "ANY Qualified account (wasted 150–185 bps haircut!), ≤32% federal brackets, post-2024 DC, or IL/IA/WI/OK muni-trap states." },
   { cat: "muni", ticker: "SWKXX / SCAXX", name: "Schwab CA Muni MMF (Inv / Ultra)", tier: "Tier A/B", yld: "2.69% / 2.84% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "Double-exempt (Fed + CA)", schwab: "Native $0 / $1M · RETAIL ONLY",
     what: "California-only municipal money market fund exempt from both federal and CA income tax (up to 13.30%).",
     useWhen: "CA 37%+NIIT individuals & trusts (beats 4.60% HYSA by +58–73 bps after tax!) or taxable CA-only liquid reserves (and potentially CA HSAs!).",
     skipWhen: "≤32% fed, non-CA residents, C-Corps/LLCs (ineligible), or IRAs/Roth." },
+  { cat: "muni", ticker: "CALI", name: "iShares Short-Term California Muni Active ETF", tier: "Tier A/B", yld: "2.80% 30d SEC · 3.42% YTM", dur: "1.22 yr (−1.22%)", er: "0.20% net (0.25% gross)", tax: "Double-exempt (Fed + CA)", schwab: "$0 online ETF (0.02% spread)",
+    what: "Actively managed short-term California municipal bond ETF (Bloomberg CA Muni 0–2Y benchmark, 1.33 yr WAM); $0 online, open to entities/trusts/individuals alike.",
+    useWhen: "CA top-bracket taxable accounts (37%+NIIT / Trusts) wanting a 1-click Schwab double-exempt CA ticker (~6.11% TEY) without hand-picking individual CUSIPs or hitting SWKXX retail-only limits (avoid long-dur CMF ~7 yr dur for cash ladders!).",
+    skipWhen: "Strict 0–3m zero-NAV cash (SWKXX or direct T-Bills), ≤32% federal brackets (where IBTH/IBTI/IBTJ win after tax), non-CA residents, or IRAs/Roth." },
   { cat: "muni", ticker: "SWYXX / SNYXX", name: "Schwab NY Muni MMF (Inv / Ultra)", tier: "Tier A/B", yld: "3.04% / 3.19% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "Triple-exempt (Fed+NYS+NYC)", schwab: "Native $0 / $1M · RETAIL ONLY",
     what: "New York-only muni MMF exempt from Federal, NYS (up to 10.90%), and NYC (3.876%) / Yonkers taxes — 6.84%–7.18% TEY at top bracket!",
     useWhen: "NYC / Yonkers / high-bracket NYS residents in 35%+NIIT / 37%+NIIT / Trusts (crushes HYSA by +100 bps and beats 3M T-Bills by +42 bps!).",
@@ -631,10 +639,10 @@ const PRODUCTS = [
     what: "Floating-rate ETFs owning senior AAA-rated tranches of corporate bank-loan pools (~30%+ junior loss subordination). NOT FDIC/sovereign.",
     useWhen: "IRAs, Roth IRAs, non-CA/NJ HSAs, and 0%-tax states (≤32% fed) — #1 spread-to-duration pickup (+64–75 bps over 3M T-Bills for ~0.10 yr duration!).",
     skipWhen: "Emergency cash needing zero dip (can temporarily fall 2–5% in credit panics like 2020/2022), high-tax states, or Philly (6.805% SIT!)." },
-  { cat: "credit", ticker: "IBDS / IBDU / VCSH", name: "IG Corporate ETFs (2027 / 2029 / Rolling)", tier: "Tier B/C", yld: "5.00% / 5.55% YTM · 5.48% SEC", dur: "0.45 / 2.25 / 2.70 yr", er: "0.10% / 0.10% / 0.03%", tax: "100% state-taxable", schwab: "$0 online ETF",
-    what: "Investment-grade corporate bond ETFs: IBDS (matures Dec 2027) & IBDU (matures Dec 2029) self-liquidate into cash; VCSH rolls perpetually (1–5Y).",
-    useWhen: "IRAs/Roth/non-CA/NJ HSAs or 0%-tax states wanting fixed-rate IG corporate pickup (+26 to +73 bps over Treasuries); pick IBDS/IBDU for hard target dates.",
-    skipWhen: "High-tax states (tax kills the credit spread) or unpredictable cash (IBDU/VCSH drop −2.25% to −2.70% on +100 bps)." },
+  { cat: "credit", ticker: "IBDS / IBDT / IBDU / VCSH", name: "IG Corporate ETFs (2027 / 2028 / 2029 / Rolling)", tier: "Tier B/C", yld: "5.00% / 5.39% / 5.55% YTM · 5.48% SEC", dur: "0.45 / 1.36 / 2.25 / 2.70 yr", er: "0.10% / 0.10% / 0.10% / 0.03%", tax: "100% state-taxable", schwab: "$0 online ETF",
+    what: "Investment-grade corporate bond ETFs: IBDS (Dec 2027), IBDT (Dec 2028, 5.25% 30d SEC), & IBDU (Dec 2029) self-liquidate into cash; VCSH rolls perpetually (1–5Y).",
+    useWhen: "IRAs/Roth/non-CA/NJ HSAs or 0%-tax states wanting fixed-rate IG corporate pickup (+26 to +73 bps over Treasuries); pick IBDS/IBDT/IBDU for hard target dates.",
+    skipWhen: "High-tax states (tax kills the credit spread) or unpredictable cash (IBDT/IBDU/VCSH drop −1.36% to −2.70% on +100 bps)." },
   // Edge-case / Tax-deferral
   { cat: "edge", ticker: "BOXX", name: "Alpha Architect 1–3M Box ETF", tier: "Edge", yld: "4.71% implied (96d)", dur: "0.26 yr", er: "0.1949% net", tax: "Deferral → LTCG* (§1258 risk!)", schwab: "$0 online ETF",
     what: "Uses OCC-cleared SPX box spreads + AP in-kind redemptions to defer ordinary T-Bill-like return into capital gains (0 distributions in 2025/2023; $0.29 in 2024).",
@@ -647,11 +655,11 @@ const PRODUCTS = [
 ];
 
 const PROD_CATS = [
-  ["all", "All (22)"],
-  ["tsy", "Treasuries & ETFs (6)"],
+  ["all", "All (24)"],
+  ["tsy", "Treasuries & ETFs (7)"],
   ["mmf", "MMFs & HYSA (5)"],
   ["cd", "CDs & I-Bonds (2)"],
-  ["muni", "Munis (5)"],
+  ["muni", "Munis (6)"],
   ["credit", "Tier B Cash+ (2)"],
   ["edge", "BOXX & MYGA (2)"]
 ];
@@ -1106,6 +1114,7 @@ if (!state.ladder) {
     manualState: 13.3,
     enableTierB: false,
     enableEdge: false,
+    tickersOnly: false,
     age59Half: false,
     nextId: 5,
     rungs: [
@@ -1241,64 +1250,93 @@ function optimizeRung(rung, tax, L, totalPrincipal, scId) {
   const allBank = fedN + tax.stBankEff;
   const cands = [];
 
-  const push = (ticker, name, tier, gross, aty, taxTag, note) => {
-    cands.push({ ticker, name, tier, gross, aty, taxTag, note });
+  const push = (ticker, name, tier, gross, aty, taxTag, note, isTicker) => {
+    cands.push({ ticker, name, tier, gross, aty, taxTag, note, isTicker: !!isTicker });
   };
 
   const tsyAtM = m === 0 ? 4.42 : interp(TSY_CURVE, m);
   const cdAtM = m < 6 ? 4.60 : interp(CD_CURVE, m);
   const ultraBonus = totalPrincipal >= 1000000;
+  const natMuniTk = ultraBonus ? "SWOXX" : "SWTXX";
+  const natMuniName = ultraBonus ? "Schwab Nat'l Muni Ultra ($1M+)" : "Schwab Nat'l Muni MMF";
+  const natMuniYld = ultraBonus ? 3.13 : 2.98;
 
   if (m <= 3) {
     // Liquid (0-3m)
-    push("Direct T-Bills (1–3M)", m === 0 ? "4–13w Treasury Bills" : m + "M Treasury Bill", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab");
-    push("TFLO", "iShares Tsy FRN ETF", "A", 4.13, 4.13 * (1 - fedN - tax.stEff * 0.0079), "99.21% U.S. (PASS)", "0.01 yr dur; best hike shield");
-    push("VBIL", "Vanguard 0–3M T-Bill ETF", "A", 4.02, 4.02 * (1 - fedN), "100% U.S. (PASS)", "Lowest ER 0.06%; intraday");
-    push(ultraBonus ? "SUTXX" : "SNSXX", ultraBonus ? "Schwab Tsy Ultra ($1M+)" : "Schwab Tsy Inv", "A", ultraBonus ? 3.98 : 3.83, (ultraBonus ? 3.98 : 3.83) * (1 - fedN), "Chk TY25 PDF*", "Manual sell T+1");
-    push("HYSA (Top FDIC)", "Direct Online HYSA", "A", 4.60, 4.60 * (1 - allBank), tax.isPhilly ? "Philly SIT-Exempt!" : "State-taxable", "≤$250k/bank FDIC");
+    push("Direct T-Bills (1–3M)", m === 0 ? "4–13w Treasury Bills" : m + "M Treasury Bill", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab", false);
+    push("TFLO", "iShares Tsy FRN ETF", "A", 4.13, 4.13 * (1 - fedN - tax.stEff * 0.0079), "99.21% U.S. (PASS)", "0.01 yr dur; best hike shield", true);
+    push("VBIL", "Vanguard 0–3M T-Bill ETF", "A", 4.02, 4.02 * (1 - fedN), "100% U.S. (PASS)", "Lowest ER 0.06%; intraday", true);
+    push(ultraBonus ? "SUTXX" : "SNSXX", ultraBonus ? "Schwab Tsy Ultra ($1M+)" : "Schwab Tsy Inv", "A", ultraBonus ? 3.98 : 3.83, (ultraBonus ? 3.98 : 3.83) * (1 - fedN), "Chk TY25 PDF*", "Manual sell T+1", true);
+    push("HYSA (Top FDIC)", "Direct Online HYSA", "A", 4.60, 4.60 * (1 - allBank), tax.isPhilly ? "Philly SIT-Exempt!" : "State-taxable", "≤$250k/bank FDIC", false);
     if (L.enableTierB) {
-      push("CLOA", "iShares AAA CLO ETF", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "0.10 yr dur; credit beta");
-      push("JAAA", "Janus AAA CLO ETF", "B", 5.06, 5.06 * (1 - allOrd), "State-taxable", "0.12 yr dur; credit beta");
-      if (!isEntity) push(ultraBonus ? "SNAXX" : "SWVXX", ultraBonus ? "Schwab Prime Ultra ($1M+)" : "Schwab Prime Inv", "B", ultraBonus ? 4.16 : 4.01, (ultraBonus ? 4.16 : 4.01) * (1 - allOrd), "State-taxable", "Retail only; manual sell");
+      push("CLOA", "iShares AAA CLO ETF", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "0.10 yr dur; credit beta", true);
+      push("JAAA", "Janus AAA CLO ETF", "B", 5.06, 5.06 * (1 - allOrd), "State-taxable", "0.12 yr dur; credit beta", true);
+      if (!isEntity) push(ultraBonus ? "SNAXX" : "SWVXX", ultraBonus ? "Schwab Prime Ultra ($1M+)" : "Schwab Prime Inv", "B", ultraBonus ? 4.16 : 4.01, (ultraBonus ? 4.16 : 4.01) * (1 - allOrd), "State-taxable", "Retail only; manual sell", true);
     }
     if (!isQual && !isEntity && !isMuniTrap && !isMN) {
-      if (st === "California") push(ultraBonus ? "SCAXX" : "SWKXX", "Schwab CA Muni MMF", "A", ultraBonus ? 2.84 : 2.69, ultraBonus ? 2.84 : 2.69, "Double-exempt", "Fed+CA exempt; retail only");
-      else if (st === "New York") push(ultraBonus ? "SNYXX" : "SWYXX", "Schwab NY Muni MMF", "A", ultraBonus ? 3.19 : 3.04, ultraBonus ? 3.19 : 3.04, "Triple-exempt", "Fed+NYS+NYC; retail only");
-      else if (isND) push("SWTXX", "Schwab Nat'l Muni MMF", "A", 2.98, 2.98, "Double-exempt (ND)", "ND exempts out-of-st munis!");
-      else push("SWTXX", "Schwab Nat'l Muni MMF", "A", 2.98, 2.98 * (1 - tax.stEff), "Fed-exempt", "Retail only; out-st taxed");
+      if (st === "California") push(ultraBonus ? "SCAXX" : "SWKXX", "Schwab CA Muni MMF", "A", ultraBonus ? 2.84 : 2.69, ultraBonus ? 2.84 : 2.69, "Double-exempt", "Fed+CA exempt; retail only", true);
+      else if (st === "New York") push(ultraBonus ? "SNYXX" : "SWYXX", "Schwab NY Muni MMF", "A", ultraBonus ? 3.19 : 3.04, ultraBonus ? 3.19 : 3.04, "Triple-exempt", "Fed+NYS+NYC; retail only", true);
+      else if (isND) push(natMuniTk, natMuniName, "A", natMuniYld, natMuniYld, "Double-exempt (ND)", "ND exempts out-of-st munis!", true);
+      else push(natMuniTk, natMuniName, "A", natMuniYld, natMuniYld * (1 - tax.stEff), "Fed-exempt", "Retail only; out-st taxed", true);
     }
   } else {
     // Dated maturity (>3m)
-    push(m + "M Direct T-Bill/Note", "Treasury Maturity (" + MONTHS_SHORT[rung.month-1] + " " + rung.year + ")", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab; holds to par");
-    if (m >= 9 && m <= 15) push("IBTH", "iBonds Dec 2027 Tsy ETF", "A", 4.56, 4.56 * (1 - fedN), "99.84% U.S. (PASS)", "Self-liquidates Dec '27");
-    if (m >= 28 && m <= 42) push("IBTJ", "iBonds Dec 2029 Tsy ETF", "A", 4.82, 4.82 * (1 - fedN), "99.82% U.S. (PASS)", "Self-liquidates Dec '29");
+    push(m + "M Direct T-Bill/Note", "Treasury Maturity (" + MONTHS_SHORT[rung.month-1] + " " + rung.year + ")", "A", tsyAtM, tsyAtM * (1 - fedN), "State-exempt", "$0 online Schwab; holds to par", false);
+    // 1-Click Treasury ETFs / MMFs (guaranteed coverage for every m >= 4)
+    if (m >= 4 && m <= 17) {
+      push("TFLO", "iShares Tsy FRN ETF", "A", 4.13, 4.13 * (1 - fedN - tax.stEff * 0.0079), "99.21% U.S. (PASS)", "0.01 yr dur; liquid ETF bridge", true);
+      push("VBIL", "Vanguard 0–3M T-Bill ETF", "A", 4.02, 4.02 * (1 - fedN), "100% U.S. (PASS)", "100% U.S.; 0–3M T-Bill ETF bridge", true);
+    }
+    if (m >= 4 && m <= 9) {
+      push(ultraBonus ? "SUTXX" : "SNSXX", ultraBonus ? "Schwab Tsy Ultra ($1M+)" : "Schwab Tsy Inv", "A", ultraBonus ? 3.98 : 3.83, (ultraBonus ? 3.98 : 3.83) * (1 - fedN), "Chk TY25 PDF*", "$1 NAV Schwab Tsy MMF bridge", true);
+    }
+    if (m >= 8 && m <= 16) push("IBTH", "iBonds Dec 2027 Tsy ETF", "A", 4.56, 4.56 * (1 - fedN - tax.stEff * 0.0016), "99.84% U.S. (PASS)", "Self-liquidates Dec '27; 0.53 yr dur", true);
+    if (m >= 16 && m <= 28) push("IBTI", "iBonds Dec 2028 Tsy ETF", "A", 4.81, 4.81 * (1 - fedN), "Tsy iBonds (PASS*)", "Self-liquidates Dec '28; 1.46 yr dur", true);
+    if (m >= 26) push("IBTJ", "iBonds Dec 2029 Tsy ETF", "A", 4.82, 4.82 * (1 - fedN - tax.stEff * 0.0018), "99.82% U.S. (PASS)", "Self-liquidates Dec '29; 2.34 yr dur", true);
+    if (m >= 18) push("VGSH", "Vanguard 1–3Y Tsy ETF", "A", 4.77, 4.77 * (1 - fedN), "100% U.S. (PASS)", "Rolling 1–3Y Tsy ETF; 1.80 yr dur", true);
     if (tax.isPhilly) {
-      push("Direct Bank CD", m + "M Direct Bank CD", "A", cdAtM, cdAtM * (1 - allBank), "Philly SIT-Exempt!", "Skip brokered CDs in Philly!");
+      push("Direct Bank CD", m + "M Direct Bank CD", "A", cdAtM, cdAtM * (1 - allBank), "Philly SIT-Exempt!", "Skip brokered CDs in Philly!", false);
     } else {
-      push("Non-Call CD", m + "M Non-Callable CD", "A", cdAtM, cdAtM * (1 - allOrd), "State-taxable", "Filter Non-Callable; ≤$240k/bank");
+      push("Non-Call CD", m + "M Non-Callable CD", "A", cdAtM, cdAtM * (1 - allOrd), "State-taxable", "Filter Non-Callable; ≤$240k/bank", false);
     }
     if (L.enableTierB) {
-      if (m >= 9 && m <= 15) push("IBDS", "iBonds Dec 2027 IG Corp", "B", 5.00, 5.00 * (1 - allOrd), "State-taxable", "IG credit; dec '27 liq.");
-      if (m >= 28 && m <= 42) push("IBDU", "iBonds Dec 2029 IG Corp", "B", 5.55, 5.55 * (1 - allOrd), "State-taxable", "IG credit; dec '29 liq.");
-      push("CLOA", "iShares AAA CLO ETF (float)", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "Floats w/ SOFR; credit beta");
+      if (m >= 8 && m <= 16) push("IBDS", "iBonds Dec 2027 IG Corp", "B", 5.00, 5.00 * (1 - allOrd), "State-taxable", "IG credit; Dec '27 liq. (0.45 yr)", true);
+      if (m >= 16 && m <= 28) push("IBDT", "iBonds Dec 2028 IG Corp", "B", 5.39, 5.39 * (1 - allOrd), "State-taxable", "IG credit; Dec '28 liq. (1.36 yr)", true);
+      if (m >= 26) push("IBDU", "iBonds Dec 2029 IG Corp", "B", 5.55, 5.55 * (1 - allOrd), "State-taxable", "IG credit; Dec '29 liq. (2.25 yr)", true);
+      if (m >= 24) push("VCSH", "Vanguard Short IG Corp", "B", 5.48, 5.48 * (1 - allOrd), "State-taxable", "Rolling 1–5Y IG Corp; 2.70 yr dur", true);
+      push("CLOA", "iShares AAA CLO ETF (float)", "B", 5.17, 5.17 * (1 - allOrd), "State-taxable", "Floats w/ SOFR; credit beta", true);
     }
     if (!isQual && !isMuniTrap) {
-      const mYld = m <= 18 ? 3.19 : 3.28;
-      const mTk = m <= 18 ? "IBMP / 1Y Muni" : "IBMR / 3Y Muni";
-      if (!isND) push(mTk + " (Out-St)", "Nat'l Muni Bond/ETF", "A", mYld, mYld * (1 - tax.stEff), "Fed-exempt", "Check AMT-free");
-      if (isND) push(mTk, "Nat'l Muni (ND-Exempt)", "A", mYld, mYld, "Double-exempt (ND)", "ND exempts all states' munis!");
-      else if (st === "Virginia" && m >= 18) push("SCVA", "VA Interm. Muni ETF", "A", 3.28, 3.28, "Double-exempt (VA)", "$0 online ETF at Schwab");
-      else if (tax.stEff > 0.035 && !isMN) push(st + " Direct Muni", "In-State Direct Muni (" + m + "M)", "A", mYld, mYld, "Double-exempt*", "Buy direct CUSIP/state fund");
+      // 4-11m liquid Muni MMF bridge (retail only)
+      if (!isEntity && !isMN && m <= 11) {
+        if (st === "California") push(ultraBonus ? "SCAXX" : "SWKXX", "Schwab CA Muni MMF", "A", ultraBonus ? 2.84 : 2.69, ultraBonus ? 2.84 : 2.69, "Double-exempt", "4–11m CA bridge; retail only", true);
+        else if (st === "New York") push(ultraBonus ? "SNYXX" : "SWYXX", "Schwab NY Muni MMF", "A", ultraBonus ? 3.19 : 3.04, ultraBonus ? 3.19 : 3.04, "Triple-exempt", "4–11m NY/NYC bridge; retail only", true);
+        else if (isND) push(natMuniTk, natMuniName, "A", natMuniYld, natMuniYld, "Double-exempt (ND)", "ND exempts all munis; retail only", true);
+        else push(natMuniTk, natMuniName, "A", natMuniYld, natMuniYld * (1 - tax.stEff), "Fed-exempt", "4–11m muni bridge; retail only", true);
+      }
+      // Single-state 1-click muni ETFs
+      if (st === "California" && m >= 6) push("CALI", "iShares Short-Term CA Muni ETF", "A", 2.80, 2.80, "Double-exempt (CA)", "2.80% SEC (3.42% YTM); 1.22 yr dur", true);
+      if (st === "Virginia" && m >= 18) push("SCVA", "VA Interm. Muni ETF", "A", 3.28, 3.28, "Double-exempt (VA)", "$0 online Schwab (3.28% proxy — verify live)", true);
+      // National defined-maturity & rolling short muni ETFs
+      if (m >= 8 && m <= 16) push("IBMP", "iBonds Dec 2027 Muni ETF", "A", 3.19, isND ? 3.19 : 3.19 * (1 - tax.stEff), isND ? "Double-exempt (ND)" : "Fed-exempt", isND ? "ND exempts all munis; Dec '27 liq." : "Dec '27 Nat'l Muni ETF; check AMT", true);
+      if (m >= 16 && m <= 28) push("IBMQ", "iBonds Dec 2028 Muni ETF", "A", 3.18, isND ? 3.18 : 3.18 * (1 - tax.stEff), isND ? "Double-exempt (ND)" : "Fed-exempt", isND ? "ND exempts all munis; Dec '28 liq." : "Dec '28 Nat'l Muni ETF; 1.34 yr dur", true);
+      if (m >= 26) push("IBMR", "iBonds Dec 2029 Muni ETF", "A", 3.28, isND ? 3.28 : 3.28 * (1 - tax.stEff), isND ? "Double-exempt (ND)" : "Fed-exempt", isND ? "ND exempts all munis; Dec '29 liq." : "Dec '29 Nat'l Muni ETF; 2.18 yr dur", true);
+      if (m >= 12) push("SUB", "iShares Short Nat'l Muni ETF", "A", 3.05, isND ? 3.05 : 3.05 * (1 - tax.stEff), isND ? "Double-exempt (ND)" : "Fed-exempt", "Rolling short nat'l muni (1.95 yr dur)", true);
+      // Direct individual in-state muni bond — only realistic at >=12m & >=$25k (avoid retail markup drag)
+      if (m >= 12 && amt >= 25000 && tax.stEff > 0.035 && !isMN && !isND) {
+        const mYld = m <= 16 ? 3.19 : m <= 28 ? 3.18 : 3.28;
+        push(st + " Direct Muni", "In-State Direct Muni Bond (" + m + "M)", "A", mYld, mYld, "Double-exempt*", "Individual CUSIP (≥12M & ≥$25k; verify live YTW)", false);
+      }
     }
     if (L.enableEdge && !isQual && m >= 12 && amt <= 10000) {
       const effI = m < 60 ? 5.51 * (1 - 3 / m) : 5.51;
-      push("Series I Bond", "TreasuryDirect I-Bond", "E", effI, effI * (1 - fedN), "State-exempt", "3-mo penalty <5y; $10k/yr cap");
+      push("Series I Bond", "TreasuryDirect I-Bond", "E", effI, effI * (1 - fedN), "State-exempt", "3-mo penalty <5y; $10k/yr cap", false);
     }
     if (L.enableEdge && !isQual && L.age59Half && m >= 36 && !isEntity && L.acctType === "taxable") {
       const yrs = m / 12;
       const grossM = Math.pow(1 + 0.0565, yrs);
       const netCagr = (Math.pow(1 + (grossM - 1) * (1 - allOrd), 1 / yrs) - 1) * 100;
-      push("3Y A- MYGA", "AM Best A- Fixed Annuity", "E", 5.65, netCagr, "Tax-def → ord. exit", "Insurer credit; age >59½");
+      push("3Y A- MYGA", "AM Best A- Fixed Annuity", "E", 5.65, netCagr, "Tax-def → ord. exit", "Insurer credit; age >59½", false);
     }
   }
 
@@ -1313,13 +1351,16 @@ function optimizeRung(rung, tax, L, totalPrincipal, scId) {
     else if (st === "Massachusetts" && m < 12) { bTax = tax.fed + tax.niit + 0.125; bNote = "MA 12.5% STCG TRAP!"; }
     else if (st === "Washington" && m >= 12 && L.income > 290000) { bTax = tax.ltcg + tax.niit + 0.07; bNote = "WA 7% LTCG excise TRAP!"; }
     else if (st === "Maryland" && m >= 12 && L.income > 350000) { bTax = tax.ltcg + tax.niit + tax.stEff + 0.02; bNote = "MD +2% LTCG surtax!"; }
-    push("BOXX", "Box-Spread ETF (4.71% imp.)", "E", 4.71, 4.71 * (1 - bTax), "LTCG* (§1258)", bNote);
+    push("BOXX", "Box-Spread ETF (4.71% imp.)", "E", 4.71, 4.71 * (1 - bTax), "LTCG* (§1258)", bNote, true);
   }
 
-  cands.sort((a, b) => b.aty - a.aty);
-  const win = cands[0];
-  const run = cands[1] || win;
+  const tickerCands = cands.filter(c => c.isTicker).sort((a, b) => b.aty - a.aty);
+  const activeCands = (L.tickersOnly ? tickerCands : cands).slice().sort((a, b) => b.aty - a.aty);
+  const win = activeCands[0];
+  const run = activeCands[1] || win;
+  const bestTicker = tickerCands[0] || win;
   const spreadBps = Math.round((win.aty - run.aty) * 100);
+  const tickerDeltaBps = Math.round((bestTicker.aty - win.aty) * 100);
 
   // Rate-path tactical cue integrated with Rate Timeline scenario
   let tactic = "Hold / Roll";
@@ -1342,7 +1383,7 @@ function optimizeRung(rung, tax, L, totalPrincipal, scId) {
   const sweepDollars = m === 0 ? amt * 0.0001 * (1 - allOrd) : amt * (Math.pow(1 + 0.0001 * (1 - allOrd), yrs) - 1);
   const hysaDollars = m === 0 ? amt * 0.046 * (1 - allBank) : amt * (Math.pow(1 + 0.046 * (1 - allBank), yrs) - 1);
 
-  return { rung, m, amt, yrs, win, run, spreadBps, tactic, tacticTone, afterTaxDollars, sweepDollars, hysaDollars, isCliff50, isMuniTrap };
+  return { rung, m, amt, yrs, win, run, bestTicker, spreadBps, tickerDeltaBps, tactic, tacticTone, afterTaxDollars, sweepDollars, hysaDollars, isCliff50, isMuniTrap };
 }
 
 function buildLadderSvg(plan) {
@@ -1360,7 +1401,7 @@ function buildLadderSvg(plan) {
     const y = padT + plotH - h;
     const fill = p.win.tier === "E" ? "var(--warning)" : (p.win.tier === "B" ? "var(--accent)" : "var(--primary)");
     const dateLbl = p.m === 0 ? "Liquid" : MONTHS_SHORT[p.rung.month - 1] + " '" + String(p.rung.year).slice(2);
-    const shortTk = p.win.ticker.replace("Direct ", "").replace("Non-Call ", "").slice(0, 14);
+    const shortTk = p.win.ticker.replace("Direct ", "").replace("Non-Call ", "").replace("California ", "CA ").replace("New York ", "NY ").slice(0, 14);
     return `<rect x="${(cx - barW/2).toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}" opacity="0.88"/>
       <text x="${cx.toFixed(1)}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${p.win.aty.toFixed(2)}%</text>
       <text x="${cx.toFixed(1)}" y="${(padT + plotH + 18)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${dateLbl}</text>
@@ -1495,7 +1536,8 @@ function renderLadderForm() {
 
       <div class="pt-2 border-t border-[var(--card-border)] space-y-2">
         <div class="flex flex-wrap items-center gap-3">
-          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${L.enableTierB ? "checked" : ""} onchange="setLadderField('enableTierB', this.checked, false)" class="accent-[var(--primary)]"/>Tier B (CLOA/IBDS/U)</label>
+          <label class="flex items-center gap-1.5 cursor-pointer font-medium text-[var(--primary)]"><input type="checkbox" ${L.tickersOnly ? "checked" : ""} onchange="setLadderField('tickersOnly', this.checked, false)" class="accent-[var(--primary)]"/>ETFs / MMFs Only (1-Click Tickers)</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${L.enableTierB ? "checked" : ""} onchange="setLadderField('enableTierB', this.checked, false)" class="accent-[var(--primary)]"/>Tier B (CLOA/IBDS/T/U)</label>
           <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${L.enableEdge ? "checked" : ""} onchange="setLadderField('enableEdge', this.checked, true)" class="accent-[var(--primary)]"/>Edge (BOXX/MYGA/I-Bond)</label>
           ${L.enableEdge ? `<label class="flex items-center gap-1.5 cursor-pointer text-[var(--muted-foreground)]"><input type="checkbox" ${L.age59Half ? "checked" : ""} onchange="setLadderField('age59Half', this.checked, false)" class="accent-[var(--primary)]"/>Age ≥ 59½</label>` : ""}
         </div>
@@ -1553,11 +1595,11 @@ function getCurrentLadderPlan() {
 
 function exportLadderCsv() {
   const { L, tax, plan } = getCurrentLadderPlan();
-  const hdr = ["Label","Amount ($)","Target Date","Horizon (mos)","Best Vehicle","Tier","Gross Yield %","After-Tax Yield %","Runner-Up","Delta vs Runner-Up (bps)","Rate-Path Action","Est. After-Tax $ Earned","Tax Note"];
+  const hdr = ["Label","Amount ($)","Target Date","Horizon (mos)","Best Vehicle","1-Click Ticker","1-Click Ticker ATY %","Tier","Gross Yield %","After-Tax Yield %","Runner-Up","Delta vs Runner-Up (bps)","Rate-Path Action","Est. After-Tax $ Earned","Tax Note"];
   const esc = v => `"${String(v).replace(/"/g, '""')}"`;
   const rows = plan.map(p => [
     p.rung.label, p.amt, p.m === 0 ? "Liquid (0-3m)" : MONTHS_SHORT[p.rung.month-1] + " " + p.rung.year, p.m,
-    p.win.ticker, p.win.tier, p.win.gross.toFixed(2), p.win.aty.toFixed(2),
+    p.win.ticker, p.win.isTicker ? p.win.ticker : p.bestTicker.ticker, p.bestTicker.aty.toFixed(2), p.win.tier, p.win.gross.toFixed(2), p.win.aty.toFixed(2),
     p.run.ticker, p.spreadBps, p.tactic, Math.round(p.afterTaxDollars), p.win.taxTag
   ].map(esc).join(","));
   const csv = [hdr.map(esc).join(","), ...rows].join("\n");
@@ -1596,6 +1638,7 @@ function renderLadderResults() {
   if (L.acctType === "ccorp") alerts.push("<strong>Schwab Entity Rule:</strong> Retail-only Prime/Muni MMFs (<code>SWVXX</code>/<code>SNAXX</code>/<code>SWTXX</code>/<code>SWKXX</code>/<code>SWYXX</code>) are strictly excluded for C-Corps/entities.");
   if (["California","New York","Connecticut"].includes(L.stateName) && L.acctType !== "ira") alerts.push("<strong>50% Quarterly Cliff (" + L.stateName + "):</strong> Repo-heavy <code>SPAXX</code> fails (0% exempt!). Only verified 50%-PASS ETFs/direct T-Bills are used.");
   if (["Illinois","Iowa","Wisconsin","Oklahoma","District of Columbia"].includes(L.stateName) && L.acctType !== "ira") alerts.push("<strong>Muni-Trap State (" + L.stateName + "):</strong> Generic muni funds are NOT exempt — optimizer blocks generic munis here.");
+  if (!L.tickersOnly && plan.some(p => !p.win.isTicker && p.win.ticker.includes("Direct Muni"))) alerts.push("<strong>Direct Muni Note:</strong> Individual in-state municipal bonds require buying a specific CUSIP in Schwab BondSource (modeled only for ≥12m &amp; ≥$25k rungs to avoid retail markup drag). Prefer a 1-click ETF/MMF? Use the <strong>1-Click Ticker</strong> column or toggle <strong>ETFs / MMFs Only</strong> above.");
 
   const taxPills = `<div class="flex flex-wrap items-center gap-2 text-xs">
     <span class="px-2 py-0.5 rounded rating-O tabular-nums">Fed ${(tax.fed*100).toFixed(1)}% + NIIT ${(tax.niit*100).toFixed(1)}%</span>
@@ -1629,7 +1672,7 @@ function renderLadderResults() {
 
   const svgCard = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <h3 class="text-sm font-semibold">Optimized Maturity Ladder (ATY % &amp; Winning Vehicle)</h3>
+      <h3 class="text-sm font-semibold">Optimized Maturity Ladder (${L.tickersOnly ? "1-Click ETF/MMF Tickers Only" : "ATY % &amp; Winning Vehicle"})</h3>
       <button onclick="exportLadderCsv()" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer">Export Ladder CSV</button>
     </div>
     <div class="overflow-x-auto">${buildLadderSvg(plan)}</div>
@@ -1638,11 +1681,15 @@ function renderLadderResults() {
   const rows = plan.map(p => {
     const dt = p.m === 0 ? "Liquid (0–3m)" : `${MONTHS_SHORT[p.rung.month-1]} ${p.rung.year} (${p.m}m)`;
     const tone = p.win.tier === "E" ? "rating-C" : (p.win.tier === "B" ? "rating-O" : "rating-B");
+    const tickerCell = p.win.isTicker
+      ? `<td class="py-2 px-2 whitespace-nowrap"><span class="text-[var(--success)] font-medium">Same (1-click)</span></td>`
+      : `<td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium rating-O">${p.bestTicker.ticker}</span> <span class="tabular-nums text-[var(--muted-foreground)]">${p.bestTicker.aty.toFixed(2)}% (${p.tickerDeltaBps >= 0 ? "+" : ""}${p.tickerDeltaBps} bp)</span></td>`;
     return `<tr>
       <td class="py-2 pr-2 font-medium">${p.rung.label}</td>
       <td class="py-2 px-2 text-right tabular-nums">${fmtMoney(p.amt)}</td>
       <td class="py-2 px-2 whitespace-nowrap tabular-nums">${dt}</td>
       <td class="py-2 px-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded font-medium ${tone}">${p.win.ticker}</span></td>
+      ${tickerCell}
       <td class="py-2 px-2 text-right tabular-nums">${p.win.gross.toFixed(2)}%</td>
       <td class="py-2 px-2 text-right tabular-nums font-semibold text-[var(--success)]">${p.win.aty.toFixed(2)}%</td>
       <td class="py-2 px-2 text-[var(--muted-foreground)] whitespace-nowrap">${p.run.ticker} <span class="tabular-nums">(+${p.spreadBps} bp)</span></td>
@@ -1661,6 +1708,7 @@ function renderLadderResults() {
             <th class="py-1.5 px-2 text-right font-medium">Amount</th>
             <th class="py-1.5 px-2 font-medium">Target Date</th>
             <th class="py-1.5 px-2 font-medium">Optimal Pick</th>
+            <th class="py-1.5 px-2 font-medium">1-Click Ticker</th>
             <th class="py-1.5 px-2 text-right font-medium">Gross</th>
             <th class="py-1.5 px-2 text-right font-medium">ATY</th>
             <th class="py-1.5 px-2 font-medium">Runner-Up (&Delta;)</th>
@@ -1672,7 +1720,7 @@ function renderLadderResults() {
       </table>
     </div>
     ${alerts.length ? `<div class="pt-2 space-y-1 text-xs border-t border-[var(--card-border)]">${alerts.map(a => `<div class="p-2 rounded bg-[var(--background)] border border-[var(--card-border)]">&#9888; ${a}</div>`).join("")}</div>` : ""}
-    <p class="text-xs text-[var(--muted-foreground)]">Interpolated from Dec 18, 2026 Treasury Par Curve &amp; Dec 19, 2026 direct non-callable CD ref. Educational optimizer only — confirm live Schwab CUSIP yields, non-callable flags, and AMT status before trading.</p>
+    <p class="text-xs text-[var(--muted-foreground)]">Interpolated from Dec 18, 2026 Treasury Par Curve, Dec 15–17, 2026 iShares iBonds / <code>CALI</code> / Vanguard live ETF prints, &amp; Dec 19, 2026 direct non-callable CD ref. Educational optimizer only — confirm live Schwab CUSIP yields, non-callable flags, and AMT status before trading.</p>
   </div>`;
 
   host.innerHTML = taxPills + kpis + svgCard + tblCard;
