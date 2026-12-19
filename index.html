@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 State × Cash Product Visual Matrix</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function(){
+      var saved = null;
+      try { saved = localStorage.getItem('cash-matrix-theme'); } catch(e){}
+      if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --accent: #3b82f6;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #b91c1c;
+    }
+    html.dark {
+      --background: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --card-border: #1e293b;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #38bdf8;
+      --primary-foreground: #082f49;
+      --accent: #38bdf8;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+    }
+    .rating-B { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 45%, transparent); }
+    .rating-O { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--foreground); border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent); }
+    .rating-C { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent); }
+    .rating-X { background: color-mix(in srgb, var(--error) 16%, transparent); color: var(--error); border: 1px solid color-mix(in srgb, var(--error) 45%, transparent); }
+    .sticky-col { position: sticky; left: 0; z-index: 10; background: var(--card); }
+    .sticky-hdr { position: sticky; top: 0; z-index: 20; background: var(--card); }
+    .sticky-corner { position: sticky; left: 0; top: 0; z-index: 30; background: var(--card); }
+    .qual-row { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+    .qual-row .sticky-col { background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+    .chip-active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-[1440px] mx-auto space-y-4">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">50-State + DC Cash Product Suitability Matrix (2026)</h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          IRA, Roth IRA &amp; HSA pinned &middot; 51-state matrix &middot; Product guide &amp; projected Fed rate timeline (Dec 19, 2026)
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="view-matrix" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] chip-active font-medium cursor-pointer" onclick="setView('matrix')">Matrix Grid</button>
+        <button id="view-buckets" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('buckets')">Archetype Map</button>
+        <button id="view-products" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('products')">Product Guide</button>
+        <button id="view-timeline" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer" onclick="setView('timeline')">Rate Timeline</button>
+        <button id="theme-toggle" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium cursor-pointer" onclick="toggleTheme()" aria-label="Toggle light/dark theme">Theme</button>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div id="state-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <button onclick="setFilter('zero')" class="text-left p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition">
+        <div class="text-xs text-[var(--muted-foreground)]">0% Ordinary Tax</div>
+        <div class="text-xl font-semibold tabular-nums mt-0.5">9 <span class="text-xs font-normal text-[var(--muted-foreground)]">states</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">AK, FL, NH, NV, SD, TN, TX, WA*, WY</div>
+      </button>
+      <button onclick="setFilter('cliff')" class="text-left p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition">
+        <div class="text-xs text-[var(--muted-foreground)]">Fund Asset Cliffs</div>
+        <div class="text-xl font-semibold tabular-nums mt-0.5">4 <span class="text-xs font-normal text-[var(--muted-foreground)]">states</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">CA, NY, CT (50%) &middot; NJ (80% QIF)</div>
+      </button>
+      <button onclick="setFilter('muni')" class="text-left p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition">
+        <div class="text-xs text-[var(--muted-foreground)]">Muni-Trap Jurisdictions</div>
+        <div class="text-xl font-semibold tabular-nums mt-0.5">6 <span class="text-xs font-normal text-[var(--muted-foreground)]">alerts</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">DC, IL, IA, WI, OK, MN (95%)</div>
+      </button>
+      <button onclick="setFilter('local')" class="text-left p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition">
+        <div class="text-xs text-[var(--muted-foreground)]">Local Unearned Taxes</div>
+        <div class="text-xl font-semibold tabular-nums mt-0.5">9 <span class="text-xs font-normal text-[var(--muted-foreground)]">states</span></div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5 truncate">NY, OR, MD, KS, PA, MI, IN, IA, OH</div>
+      </button>
+    </div>
+
+    <!-- Controls Bar -->
+    <div id="state-controls" class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2.5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <!-- Bracket Toggle -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[var(--muted-foreground)] font-medium mr-1">Federal Bracket:</span>
+          <button id="br-low" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setBracket('low')">&le;24% Fed</button>
+          <button id="br-mid" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setBracket('mid')">32% Fed</button>
+          <button id="br-high" class="px-2.5 py-1 rounded border border-[var(--border)] chip-active cursor-pointer" onclick="setBracket('high')">35%+ / 37%+NIIT / Trust</button>
+        </div>
+        <!-- Search -->
+        <div class="flex items-center gap-2">
+          <input id="search" type="text" placeholder="Search state, ticker (SWYXX, SPAXX, BOXX)..." oninput="render()"
+            class="w-full sm:w-64 px-2.5 py-1.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          <select id="sort" onchange="render()" class="px-2 py-1.5 rounded-md text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="alpha">Sort: A–Z</option>
+            <option value="rateDesc">Sort: Highest Tax</option>
+            <option value="rateAsc">Sort: Lowest Tax</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Filter Chips + Legend -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs" id="filter-chips">
+          <button data-f="all" class="px-2 py-1 rounded border border-[var(--border)] chip-active cursor-pointer" onclick="setFilter('all')">All (51)</button>
+          <button data-f="zero" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setFilter('zero')">0% Tax (9)</button>
+          <button data-f="cliff" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setFilter('cliff')">50%/80% Cliff (4)</button>
+          <button data-f="muni" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setFilter('muni')">Muni Traps (6)</button>
+          <button data-f="local" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setFilter('local')">Local Tax (9)</button>
+          <button data-f="boxx" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer" onclick="setFilter('boxx')">BOXX/LTCG Quirks (7)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+          <span class="px-1.5 py-0.5 rounded rating-B font-medium">&#9733; Best</span>
+          <span class="px-1.5 py-0.5 rounded rating-O font-medium">&#9679; Viable</span>
+          <span class="px-1.5 py-0.5 rounded rating-C font-medium">&#9650; Caution</span>
+          <span class="px-1.5 py-0.5 rounded rating-X font-medium">&#10005; Trap/Drag</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main View Container -->
+    <div id="matrix-wrap" class="rounded-lg bg-[var(--card)] border border-[var(--border)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-left">
+              <th class="sticky-corner px-3 py-2.5 font-semibold min-w-[140px]">State / Top 2026 Rate</th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">T-Bills / Notes<br/><span class="font-normal text-[var(--muted-foreground)]">4.31–4.82%</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[96px]">Tsy MMF/ETF<br/><span class="font-normal text-[var(--muted-foreground)]">SNSXX/VBIL/TFLO</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">Repo Gov MMF<br/><span class="font-normal text-[var(--muted-foreground)]">SPAXX/SNVXX</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">HYSA / Prime<br/><span class="font-normal text-[var(--muted-foreground)]">4.60% / SWVXX</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">Brokered CD<br/><span class="font-normal text-[var(--muted-foreground)]">4.85–5.00%</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">Nat'l Muni<br/><span class="font-normal text-[var(--muted-foreground)]">SWTXX/IBMP/R</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[98px]">In-State Muni<br/><span class="font-normal text-[var(--muted-foreground)]">Direct / State Fund</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[90px]">BOXX (LTCG)<br/><span class="font-normal text-[var(--muted-foreground)]">4.71% imp.*</span></th>
+              <th class="sticky-hdr px-2 py-2.5 text-center font-semibold min-w-[92px]">AAA CLO / IG<br/><span class="font-normal text-[var(--muted-foreground)]">CLOA 5.17%</span></th>
+              <th class="sticky-hdr px-3 py-2.5 font-semibold min-w-[210px]">Top Go-To &amp; Key Alert</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body" class="divide-y divide-[var(--card-border)]"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="buckets-wrap" class="hidden grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+    <div id="products-wrap" class="hidden space-y-4"></div>
+    <div id="timeline-wrap" class="hidden space-y-4"></div>
+
+    <!-- Footnote -->
+    <div class="text-xs text-[var(--muted-foreground)] flex flex-col sm:flex-row justify-between gap-1 pt-1">
+      <span>*<strong>BOXX</strong> carries federal IRC &sect;1258 conversion-transaction risk across all states; green/viable tags indicate favorable state-tax treatment only.</span>
+      <span>Entities/C-Corps: skip retail-only Prime/Muni MMFs at Schwab (<code>SWVXX</code>/<code>SNAXX</code>/<code>SWTXX</code>). &middot; <a href="./state-cash-tax-overlay-2026.csv" class="underline hover:text-[var(--foreground)]">Download 51-State CSV</a> &middot; <a href="https://github.com/Fariandro/us-cash-playbook-2026/blob/main/cash-instruments-playbook-2026.md" target="_blank" rel="noopener" class="underline hover:text-[var(--foreground)]">Read Full 2026 Playbook</a></span>
+    </div>
+  </div>
+
+  <!-- Detail Modal / Sheet -->
+  <div id="modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50" onclick="if(event.target===this) closeModal()">
+    <div class="w-full sm:max-w-xl max-h-[88vh] overflow-y-auto rounded-t-xl sm:rounded-xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 space-y-3 shadow-xl">
+      <div class="flex items-start justify-between gap-3 border-b border-[var(--card-border)] pb-3">
+        <div>
+          <h2 id="m-title" class="text-base font-semibold"></h2>
+          <div id="m-rate" class="text-xs text-[var(--muted-foreground)] mt-0.5"></div>
+        </div>
+        <button onclick="closeModal()" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-xs cursor-pointer">Close</button>
+      </div>
+      <div id="m-badges" class="grid grid-cols-3 gap-1.5 text-xs"></div>
+      <div class="space-y-2 text-xs leading-relaxed">
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-semibold text-[var(--primary)] mb-1">Recommended Products &amp; Strategy (2026)</div>
+          <div id="m-rec"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="font-semibold mb-0.5">Local Tax</div>
+            <div id="m-local" class="text-[var(--muted-foreground)]"></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="font-semibold mb-0.5">Treasury Fund Rule</div>
+            <div id="m-tsy" class="text-[var(--muted-foreground)]"></div>
+          </div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-semibold mb-0.5">In-State Muni Treatment</div>
+          <div id="m-muni" class="text-[var(--muted-foreground)]"></div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+          <div class="font-semibold mb-0.5">Special Quirks / Traps</div>
+          <div id="m-quirk" class="text-[var(--muted-foreground)]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Pinned Qualified Account Rows (invariant across federal bracket toggles; always shown at top)
+const QUALIFIED = [
+  {
+    name: "IRA (Trad. / Rollover / 401k)",
+    sub: "Tax-Deferred · All 50+DC",
+    tag: "QUALIFIED",
+    scores: { tsy: "B", tmmf: "B", repo: "O", hysa: "O", cd: "B", nm: "X", ism: "X", boxx: "X", clo: "B" },
+    shortPick: "T-Bills, CDs, CLOA/JAAA, IBDS/U · NO Munis/BOXX",
+    local: "None inside IRA (all state/local taxes deferred until withdrawal).",
+    tsyRule: "50%/80% cliff rules do NOT apply — SPAXX/SNVXX/SNOXX have zero state penalty inside IRAs.",
+    muni: "NEVER HOLD: Munis give up 150–185 bps yield for an exemption you already get free, then get taxed ordinary on withdrawal!",
+    quirk: "Zero wash-sale trigger inside IRAs; zero BOXX/MYGA utility (adds fees/credit risk inside existing tax shelter). Schwab entity-free: natural-person retail MMFs (SWVXX/SNAXX) OK inside personal IRAs.",
+    rec: "Rank strictly on pre-tax yield per unit of credit & duration risk. Short (0–3m): Direct T-Bills (4.31–4.42%) / TFLO (4.13%) [Tier A] or CLOA (5.17%) / JAAA (5.06%) [Tier B]. 1Y: Non-callable CD (4.85%) / 1Y T-Bill (4.74%) / IBDS (5.00% YTM). 3Y: Non-callable CD (5.00%) / 3Y T-Note (4.82%) / IBDU (5.55% YTM) / VCSH (5.48%). NEVER hold munis, BOXX, or new MYGAs."
+  },
+  {
+    name: "Roth IRA",
+    sub: "Tax-Free · All 50+DC",
+    tag: "QUALIFIED",
+    scores: { tsy: "B", tmmf: "B", repo: "O", hysa: "O", cd: "B", nm: "X", ism: "X", boxx: "X", clo: "B" },
+    shortPick: "T-Bills, CLOA/JAAA, CDs (if cash req.) · NO Munis/BOXX",
+    local: "None (tax-free growth & qualified withdrawals in all 50 states + DC).",
+    tsyRule: "50%/80% cliff rules do NOT apply inside Roth IRAs.",
+    muni: "NEVER HOLD: Munis waste 150–185 bps inside permanently tax-free compounding space.",
+    quirk: "Asset-location rule: avoid parking long-term cash in Roth (highest-value space belongs to equities/growth); only hold cash here for dry powder, near-term withdrawals, or de-risking.",
+    rec: "When cash IS required in a Roth, maximize pre-tax yield/risk: Short (0–3m): Direct T-Bills (4.31–4.42%) / TFLO (4.13%) or CLOA (5.17%) / JAAA (5.06%). 1Y/3Y: Non-callable CDs (4.85–5.00%), direct T-Bills/Notes (4.74–4.82%), or IBDS/IBDU (5.00%/5.55% YTM). NEVER hold munis, BOXX, or MYGAs."
+  },
+  {
+    name: "HSA (Health Savings Acct)",
+    sub: "48+DC Tax-Free · CA/NJ Taxed!",
+    tag: "QUALIFIED*",
+    scores: { tsy: "B", tmmf: "B", repo: "O", hysa: "O", cd: "B", nm: "X", ism: "X", boxx: "X", clo: "B" },
+    shortPick: "T-Bills, CLOA/CDs (CA/NJ: T-Bills/State Muni!)",
+    local: "None in 48 states + DC. EXCEPTION: CA (up to 13.30%) & NJ (up to 10.75%) do NOT conform to federal HSA rules!",
+    tsyRule: "48 states + DC: cliff irrelevant. CA & NJ: treat HSA like a taxable account for state taxes (CA: 50% cliff applies!).",
+    muni: "48 states + DC: NEVER hold munis (wasted haircut). CA & NJ: state-specific munis/T-Bills avoid annual state tax on HSA earnings!",
+    quirk: "Triple-tax-advantaged federally (2026 limit: $4,400 self / $8,750 family + $1k catch-up 55+). Keep medical receipts; CA & NJ residents must track annual HSA dividends/interest/gains on state returns (NJ A2634 proposed only, not enacted in 2026).",
+    rec: "48 states + DC: Same as Roth/IRA — T-Bills (4.31–4.82%), TFLO, CLOA/JAAA (5.17%/5.06%), non-callable CDs (4.85–5.00%), IBDS/IBDU; NO munis/BOXX/MYGAs. CA & NJ residents: prefer state-tax-exempt direct T-Bills/VBIL/TFLO/SNSXX (or CA/NJ munis at top brackets) over CDs/HYSAs/CLOA to avoid annual state tax drag!"
+  }
+];
+
+// Format: [name, effectiveTopRate, rateLabel, flags[], shortPick, local, tsyRule, muniRule, quirk, fullRec]
+const RAW = [
+  ["Alabama",5.00,"5.00% (~3.15% eff.*)",["mid"],"T-Bills / SNSXX; SWTXX ≥35%+N","None on interest","Pro-rata pass-through","AL & terr. exempt; others taxed","Fed tax deductible cuts eff. rate","Short: T-Bills (4.31–4.42%), SGOV/VBIL/TFLO, SNSXX (SUTXX $1M+). ≤24% fed: HYSA (4.60%) / CLOA. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Alaska",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","PFD federally taxable","Pure federal-tax play. ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%, IBDS/IBDU. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Arizona",2.50,"2.50% Flat",["low","boxx"],"≤24%: HYSA/CD · 32%+: T-Bills","None","Pro-rata pass-through","AZ & terr. exempt","25% LTCG cut (~1.88% eff.)","Low drag (+13–21 bps BE). ≤24%: HYSA/CD/CLOA. 32%+: T-Bills. ≥35%+NIIT: SWTXX/IBMP/IBMR. BOXX >1 yr gets 25% AZ subtraction."],
+  ["Arkansas",3.90,"3.90% Grad.",["low"],"T-Bills / SNSXX; SWTXX ≥35%+N","None","Pro-rata pass-through","AR & terr. exempt","~$89.6k–92.7k cliff","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (≤12%: HYSA). 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["California",13.30,"13.30% Grad.",["high","cliff"],"T-Bills / VBIL · SWKXX (37%+)","None on interest","50% QTR CLIFF (CA RTC §17145)","CA & PR/VI/GU/MP exempt","HSA taxed! AS conflict","NEVER SPAXX (0% exempt)! Use T-Bills, VBIL/TFLO/SGOV (pass), VUSXX/FDLXX (ext.), Schwab SNSXX (chk PDF). 37%+N: SWKXX 2.69% / SCAXX 2.84%."],
+  ["Colorado",4.40,"4.40% Flat",["mid"],"T-Bills / SNSXX; SWTXX ≥35%+N","None (OPT wage-only)","Pro-rata (no repos)","Post-May 1980 CO exempt","TABOR cuts; CO AMT","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (+23–39 bps BE). 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Connecticut",6.99,"6.99% Grad.",["high","cliff"],"T-Bills / VBIL · NO SPAXX!","None","50% QTR CLIFF (PS 2005(2))","CT & all 5 terr. exempt","Recapture cliffs","NEVER SPAXX (0% exempt)! Use T-Bills, VBIL/TFLO/SGOV (pass), VUSXX/FDLXX (ext.), Schwab SNSXX (chk PDF). ≥35%+N: direct CT munis."],
+  ["Delaware",6.60,"6.60% Grad.",["mid"],"T-Bills / SNSXX · 60+: $12.5k excl.","None (Wilmington wage)","Pro-rata pass-through","DE & terr. exempt","Age 60+ $12.5k int. excl.","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX. 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+N: DE munis or SWTXX/IBMP/IBMR. Use HYSA/CD up to $12.5k if 60+."],
+  ["District of Columbia",10.75,"10.75% Grad.",["high","muni"],"T-Bills / SNSXX · NO Nat'l Muni!","None (combined)","Pro-rata pass-through","POST-2024: non-DC TAXED!","Out-of-st muni repeal","TRAP: Out-of-state munis TAXED (no grandfathering)! Use T-Bills/SGOV/VBIL/TFLO/SNSXX or verified DC/WMATA/MWAA/PR/VI/GU/AS bonds."],
+  ["Florida",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","No intangibles tax","Pure federal-tax play. ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%, IBDS/IBDU. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Georgia",4.99,"4.99% Flat",["mid"],"T-Bills / SNSXX; SWTXX ≥35%+N","None","Pro-rata pass-through","GA & terr. exempt","HB 463 cut; triggers to 3.99%","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (+27–44 bps BE). 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+NIIT: direct GA munis or SWTXX/IBMP/IBMR."],
+  ["Hawaii",11.00,"11.00% ('27: 13%!)",["high"],"T-Bills / SNSXX · Avoid '27 lock!","None","Pro-rata pass-through","HI & terr. exempt","13% bracket starts TY 2027","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (+101–110 bps BE). Avoid taxable CDs/MYGAs locking into 2027 13% rate! ≥35%+N: HI/terr. munis."],
+  ["Idaho",5.30,"5.30% Flat",["mid"],"T-Bills / SNSXX (fund ID req.)","None","Pro-rata (ID notice req.)","ID & terr. exempt","FNMA/GNMA taxed","Form 39R requires fund-reported U.S. %! Use T-Bills/SGOV/VBIL/TFLO/SNSXX. ≥35%+N: direct ID munis or SWTXX/IBMP/IBMR."],
+  ["Illinois",4.95,"4.95% Flat",["mid","muni"],"T-Bills / SNSXX · NO Muni Funds!","None","Pro-rata (self-calc OK)","MOST IL MUNIS TAXED!","Funds lose IL exemption","TRAP: Even exempt IL bonds lose exemption inside funds! Default to T-Bills/SGOV/VBIL/TFLO/SNSXX, direct exempt IL bonds, or terr. bonds."],
+  ["Indiana",5.95,"2.95% + LIT ≤3.00%",["mid","local"],"T-Bills / SNSXX (no repos)","92 counties 0.5–3.0% (Marion 2.02%)","Pro-rata (no repos)","IN exempt; out-st post-2011 taxed","Dec 31, 2011 cutoff","Up to 5.95% combined! Use T-Bills/SGOV/VBIL/TFLO/SNSXX (skip repos). ≥35%+N: direct IN munis or pre-2012 out-of-state munis."],
+  ["Iowa",4.56,"3.80% + surtax",["mid","muni","local"],"T-Bills / SNSXX · NO Muni Funds!","School/EMS surtax ≤20% of tax","Pro-rata (statement req.)","MOST IA MUNIS TAXED!","All muni funds taxed","TRAP: IA Sch 1 taxes ALL muni-fund dividends! Default to T-Bills/SGOV/VBIL/TFLO/SNSXX (attach statement) or direct exempt IA/terr. bonds."],
+  ["Kansas",8.58,"5.58% + ≤3% Local",["high","local"],"T-Bills / SNSXX · Post-'87 KS Muni","Form 200 Intangibles ≤3.00%!","Pro-rata (no GSEs)","Post-1987 KS exempt","Unearned-only local tax","Check city/county situs! Form 200 hits CD/HYSA interest (up to 8.58%!). T-Bills/SGOV/VBIL/TFLO/SNSXX & post-'87 KS munis beat both."],
+  ["Kentucky",3.50,"3.50% Flat",["low"],"≤24%: HYSA/CLOA · 32%+: T-Bills","None on interest (wages only)","Pro-rata (chk Sch M)","KY & terr. exempt","Local tax excludes int.","≤24% fed: HYSA 4.60%, CLOA, CDs competitive. 32%+: T-Bills/SGOV/VBIL/TFLO/SNSXX. ≥35%+N: SWTXX/IBMP/IBMR or KY munis."],
+  ["Louisiana",3.00,"3.00% Flat",["low"],"≤24%: HYSA/CD · 32%+: T-Bills","None","Pro-rata (chk IT-540)","LA & terr. exempt","Flat since TY 2025","≤24% fed: HYSA 4.60%, CDs 4.85–5.00%, CLOA lead. 32%+: T-Bills. ≥35%+N: SWTXX/IBMP/IBMR or direct LA munis."],
+  ["Maine",9.15,"9.15% (LD 2212)",["high"],"T-Bills / SNSXX · Direct ME Muni","None","Pro-rata pass-through","ME & all 5 terr. exempt","New 2% surtax >$1M/$1.5M","Retroactive TY 2026 surcharge lifts top rate above MA! T-Bills/SGOV/VBIL/TFLO/SNSXX crush HYSAs/CDs. ≥35%+N: direct ME/terr. munis."],
+  ["Maryland",9.80,"6.50% + ≤3.30% Co.",["high","local","boxx"],"T-Bills / TMDXX* · Avoid BOXX >1y","County 2.25–3.30% on int.","Pro-rata pass-through","MD & terr. exempt","11.80% LTCG >$350k!","Up to 9.80% int / 11.80% LTCG! Use T-Bills/SGOV/VBIL/TFLO/SNSXX; 37%+N: T. Rowe TMDXX/PRMDX (ext.). Avoid BOXX >1 yr if FAGI >$350k."],
+  ["Massachusetts",9.00,"9.00% (STCG 12.5%!)",["high","boxx"],"T-Bills / FMSXX* · NO BOXX <1y!","None","Pro-rata (60d notice)","MA & terr. exempt","12.50% STCG ≤1 yr!","Punitive 12.5% STCG! Hold T-Bills/IBTH/IBTJ to maturity. 37%+N: Fidelity FMSXX / FDMMX / VMATX (ext.). NEVER flip BOXX <1 yr."],
+  ["Michigan",6.65,"4.25% + Detroit 2.4%",["mid","local"],"T-Bills / SNSXX · Nat'l Muni city-ex.","City tax (Detroit 2.40% res.)","Pro-rata pass-through","MI exempt; ALL ex. city","Tsy sale gains exempt","T-Bills/SGOV/VBIL/TFLO/SNSXX skip BOTH state & city tax. Detroit 35%+N: national munis escape 2.4% city tax (4.25% state still applies)."],
+  ["Minnesota",10.85,"9.85% + 1% NII",["high","muni"],"T-Bills / SNSXX · 95% Muni Cliff!","None","Pro-rata pass-through","≥95% MN-source CLIFF!","1% NII >$1M (no munis)","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (+99–108 bps BE). ≥35%+N: direct MN/terr. bonds or verify ≥95% cliff (FMINX). <95% = 0% exempt!"],
+  ["Mississippi",4.00,"4.00% Flat (>$10k)",["low"],"≤24%: HYSA/CLOA · 32%+: T-Bills","None","Pro-rata (UNV. DOR)","MS & terr. exempt","Cuts to 3.0% by 2030","≤24%: HYSA/CLOA/CDs competitive. 32%+: T-Bills/SGOV/VBIL/TFLO/SNSXX. ≥35%+N: SWTXX/IBMP/IBMR or MS munis."],
+  ["Missouri",4.70,"4.70% (CapGain 0%!)",["mid","boxx"],"BOXX (0% MO!) or T-Bills","None on interest (STL/KC wage)","Pro-rata pass-through","MO & terr. exempt","HB 594: 0% ALL cap gains!","Unique BOXX advantage (0% MO tax on STCG & LTCG; watch federal §1258!). Strict-principal: T-Bills/SGOV/VBIL/TFLO/SNSXX. Skip 3Y CD/MYGA."],
+  ["Montana",5.65,"5.65% (LTCG 4.10%)",["mid","boxx"],"T-Bills / SNSXX · BOXX 155bp cut","None","Pro-rata pass-through","MT & terr. exempt","LTCG 4.10%; '27 5.40%","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX. BOXX >1 yr pays 4.10% vs 5.65% ordinary (still trails 0% T-Bills at state level). ≥35%+N: MT/nat'l munis."],
+  ["Nebraska",4.55,"4.55% ('27: 3.99%)",["mid"],"T-Bills / SNSXX · NO DC Bonds!","None","Pro-rata pass-through","NE exempt; DC TAXED!","Drops to 3.99% in '27","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX (≤24%: compare HYSA/CLOA). ≥35%+N: NE munis or SWTXX/IBMP/IBMR (avoid DC bonds!)."],
+  ["Nevada",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","Constitutional ban","Pure federal-tax play. ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%, IBDS/IBDU. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["New Hampshire",0.00,"0.00% (Repealed '25)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","I&D fully repealed Jan '25","Now a pure 0% state! ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["New Jersey",10.75,"10.75% Grad.",["high","cliff"],"T-Bills / VNJXX* · NO GNMA/FNMA","None on interest","80% QIF (GIT-5 fed ex.)","NJ & PR/VI/GU exempt","Taxes GNMA/FNMA/FHLMC!","Direct T-Bills/SGOV/VBIL/TFLO/SNSXX avoid Form IF-1. Skip agency GSEs! 37%+N: Vanguard VNJXX / VNJTX (ext. custodian)."],
+  ["New Mexico",5.90,"5.90% Grad.",["mid"],"T-Bills / SNSXX; SWTXX ≥35%+N","None","Pro-rata pass-through","NM & terr. exempt","Fed std. deduction","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX. 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+N: direct NM munis or SWTXX/IBMP/IBMR."],
+  ["New York",14.776,"10.90% + NYC 3.876%",["high","cliff","local"],"SWYXX (6.84–7.18% TEY!) / T-Bills","NYC 3.876% · Yonkers 16.75%","50% QTR CLIFF (IT-201)","NY triple-exempt!","HIGHEST combined U.S. rate","NEVER SPAXX (0% exempt)! 35%+N/37%+N: Schwab SWYXX (3.04%)/SNYXX (3.19% $1M+), VYFXX (ext.). Else T-Bills, VBIL/TFLO/SGOV, SNSXX (chk PDF)."],
+  ["North Carolina",3.99,"3.99% Flat",["low"],"T-Bills / SNSXX · ≤22%: HYSA/CLOA","None","Pro-rata pass-through","NC & terr. exempt","Trigger cuts 2027+","24%–32%: T-Bills/SGOV/VBIL/TFLO/SNSXX edge HYSAs/CDs. ≤22%: HYSA/CLOA competitive. ≥35%+N: NC munis or SWTXX/IBMP/IBMR."],
+  ["North Dakota",2.50,"2.50% Grad.",["low"],"≤32%: HYSA/CD · ≥35%: Nat'l Muni!","None","Pro-rata pass-through","BOTH ND & OUT-ST EXEMPT!","Wide 0% bracket ($49.6k S)","Rare double-tax-exempt national munis! ≤32%: HYSA/CD/CLOA. ≥35%+N: SWTXX/IBMP/IBMR/SUB win without needing ND-only funds!"],
+  ["Ohio",2.75,"2.75% Flat (HB 96)",["low","local"],"No SDIT: HYSA/CD · SDIT: T-Bills","Trad. SDIT taxes int.","Pro-rata pass-through","OH (int+gain) & terr. ex.","Muni tax wage-only","Without SDIT: ≤24% HYSA/CD/CLOA; 32%+ T-Bills. With Trad. SDIT: T-Bills/SGOV/SNSXX. ≥35%+N: Vanguard VOHXX/VOHIX (ext.) or OH munis."],
+  ["Oklahoma",4.50,"4.50% Grad.",["mid","muni"],"T-Bills / SNSXX · Check OK CUSIP!","None","Pro-rata pass-through","DEFAULT-TAXED (§2358.5)!","Pre-2001/conduits taxed","TRAP: Never assume OK munis are exempt! Default to T-Bills/SGOV/VBIL/TFLO/SNSXX. ≥35%+N: verify §2358.5/.5A or use territory bonds."],
+  ["Oregon",13.90,"9.90% + PDX ≤4.0%",["high","local"],"T-Bills / SNSXX (+136–148bp BE!)","Metro SHS 1% + PFA 3%","Pro-rata (60d notice)","OR & terr. exempt","2nd-highest local combo","Portland-Metro 13.90%! T-Bills/SGOV/VBIL/TFLO/SNSXX crush HYSAs/CDs/MYGAs. ≥35%+N: direct OR or territory munis."],
+  ["Pennsylvania",6.805,"3.07% (+Philly 3.735%)",["mid","local"],"Philly: NO Brokered CD/SWVXX!","Philly SIT 3.735% (exempts bank)","Pro-rata (PA & SIT)","PA & terr. exempt","No wash sales; post-'94 gain","Outside Philly: ≤24% HYSA/CD; 32%+ T-Bills. INSIDE PHILLY: direct BANK CD/HYSA, T-Bills/SGOV/VBIL/TFLO/SNSXX, or VPTXX* — NO brokered CDs/SWVXX/CLOA!"],
+  ["Rhode Island",5.99,"5.99% ('29: 8.99%!)",["mid"],"T-Bills / SNSXX · Avoid '27–29 CD","None","Pro-rata pass-through","RI & terr. exempt","Enacted surtax >$1M '27+","T-Bills/SGOV/VBIL/TFLO/SNSXX beat HYSAs. >$1M: avoid 3Y taxable CDs/MYGAs crossing into 6.99–8.99% surtax years! ≥35%+N: direct RI munis."],
+  ["South Carolina",5.21,"5.21% (LTCG ~2.92%)",["mid","boxx"],"T-Bills / SNSXX · BOXX 44% cut","None","Pro-rata pass-through","SC & terr. exempt","Act 110; 44% LTCG ded.","T-Bills/SGOV/VBIL/TFLO/SNSXX beat HYSAs/CDs. BOXX >1 yr gets ~2.92% eff. SC rate (mind §1258!). ≥35%+N: SC munis or SWTXX/IBMP/IBMR."],
+  ["South Dakota",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","Zero corp. & indiv. tax","Pure federal-tax play. ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%, IBDS/IBDU. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Tennessee",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","6.5% corp. excise (biz)","Pure federal-tax play for individuals. ≤32%: HYSA/SWVXX/CLOA/CDs. ≥35%+NIIT: SWTXX/IBMP/IBMR. Business accounts: watch 6.5% excise."],
+  ["Texas",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","Franchise tax (biz only)","Pure federal-tax play for individuals. ≤32%: HYSA/SWVXX/CLOA/CDs. ≥35%+NIIT: SWTXX/IBMP/IBMR."],
+  ["Utah",4.45,"4.45% Flat (SB 60)",["mid"],"T-Bills / SNSXX · Recip. Munis!","None","Pro-rata pass-through","UT + NO-TAX-ST RECIP.!","No LTCG preference","T-Bills/SGOV/VBIL/TFLO/SNSXX beat HYSAs/CDs. ≥35%+N: UT munis PLUS direct bonds from no-tax states (FL/TX/WA/etc.) are UT-exempt!"],
+  ["Vermont",8.75,"8.75% Grad.",["high"],"T-Bills / SNSXX · Direct VT Muni","None","Pro-rata pass-through","VT & terr. exempt","3% min tax >$150k AGI","T-Bills/SGOV/VBIL/TFLO/SNSXX crush HYSAs/CDs. ≥35%+N: direct VT/territory munis. No 40% >3y LTCG break on traded bonds/ETFs."],
+  ["Virginia",5.75,"5.75% Grad. (>$17k)",["mid"],"T-Bills / SNSXX · SCVA ETF ($0!)","None (repealed 2013)","Pro-rata (23VAC10)","VA (int+gain) & terr. ex.","Tsy sale gains exempt","T-Bills/SGOV/VBIL/TFLO/SNSXX beat CDs decisively. ≥35%+N: Schwab $0-comm SCVA (VA Muni ETF), PRVAX/FRVAX, or direct VA munis."],
+  ["Washington",0.00,"0% Int · 7/9.9% LTCG",["zero","boxx"],"HYSA/T-Bills · NO BOXX >$290k!","None (WA Cares wage)","N/A on ordinary int.","N/A (int. 0% WA)","2028: 9.9% AGI >$1M!","TRAP: Ordinary int. is 0%, BOXX >$290k LTCG hits 7–9.9%! Avoid 3Y MYGAs/CDs maturing into 2028 >$1M tax. ≤32%: HYSA/CD/CLOA. ≥35%+N: SWTXX/T-Bills."],
+  ["West Virginia",4.58,"4.58% Grad. (SB 392)",["mid"],"T-Bills / SNSXX; SWTXX ≥35%+N","None on interest","Pro-rata (coded)","WV & terr. exempt","Future trigger cuts","Short: T-Bills/SGOV/VBIL/TFLO/SNSXX. 1Y/3Y: T-Bills/IBTH/IBTJ. ≥35%+N: direct WV munis or SWTXX/IBMP/IBMR."],
+  ["Wisconsin",7.65,"7.65% Grad.",["high","muni"],"T-Bills / SNSXX · NO Generic Muni!","None","Pro-rata pass-through","MOST WI MUNIS TAXED!","7.65% trap on WI funds","TRAP: Generic WI GO/revenue munis TAXED at 7.65% (+66–72 bps BE)! Use T-Bills/SGOV/VBIL/TFLO/SNSXX, terr. bonds, or WHEDA/WHEFA CUSIPs."],
+  ["Wyoming",0.00,"0.00% (None)",["zero"],"≤32%: HYSA/CD/CLOA · ≥35%: SWTXX","None","N/A (no tax)","N/A (no tax)","Zero indiv./corp. tax","Pure federal-tax play. ≤32%: HYSA 4.60%, SWVXX/SNAXX, CLOA, CDs 4.85–5.00%, IBDS/IBDU. ≥35%+NIIT: SWTXX/IBMP/IBMR."]
+];
+
+const LABEL = { B: "&#9733; Best", O: "&#9679; OK", C: "&#9650; Caution", X: "&#10005; Trap" };
+const COLS = [
+  ["tsy", "T-Bills / Notes"],
+  ["tmmf", "Tsy MMF / ETF"],
+  ["repo", "Repo Gov MMF"],
+  ["hysa", "HYSA / Prime"],
+  ["cd", "Brokered CD"],
+  ["nm", "Nat'l Muni"],
+  ["ism", "In-State Muni"],
+  ["boxx", "BOXX (LTCG)"],
+  ["clo", "AAA CLO / IG"]
+];
+
+let state = { bracket: "high", filter: "all", view: "matrix", scenario: "base" };
+
+function computeRatings(row, br) {
+  const [name, rate, , flags] = row;
+  const isZero = flags.includes("zero");
+  const isCliff50 = name === "California" || name === "New York" || name === "Connecticut";
+  const isNJ = name === "New Jersey";
+  const isDC = name === "District of Columbia";
+  const isMuniTrap = name === "Illinois" || name === "Iowa" || name === "Wisconsin" || name === "Oklahoma";
+  const isMN = name === "Minnesota";
+  const isND = name === "North Dakota";
+  const isPA = name === "Pennsylvania";
+  const isUT = name === "Utah";
+
+  // Defaults
+  let r = { tsy: "O", tmmf: "O", repo: "O", hysa: "O", cd: "O", nm: "O", ism: "O", boxx: "C", clo: "O" };
+
+  if (br === "low") {
+    // <=24% Fed: Munis generally lose federally!
+    r.nm = "X"; r.ism = "X";
+    if (isZero || rate <= 3.5) {
+      r.hysa = "B"; r.cd = "B"; r.clo = "B";
+      r.tsy = "O"; r.tmmf = "O";
+    } else if (rate >= 7.0) {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "C"; r.cd = "C"; r.clo = "C";
+      if (rate >= 10.5) { r.hysa = "X"; r.cd = "X"; r.clo = "C"; }
+    } else {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "O"; r.cd = "O"; r.clo = "O";
+    }
+  } else if (br === "mid") {
+    // 32% Fed: Treasuries dominate non-zero states; HYSA/CD/CLOA win 0% states
+    r.nm = "C"; r.ism = (name === "New York" || name === "California") ? "O" : "C";
+    if (isZero) {
+      r.hysa = "B"; r.cd = "B"; r.clo = "B"; r.tsy = "O"; r.tmmf = "O";
+    } else if (rate <= 3.0) {
+      r.hysa = "O"; r.cd = "O"; r.clo = "B"; r.tsy = "B"; r.tmmf = "B";
+    } else if (rate >= 9.0) {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "X"; r.cd = "X"; r.clo = "C";
+    } else if (rate >= 5.5) {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "C"; r.cd = "C"; r.clo = "C";
+    } else {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "O"; r.cd = "O"; r.clo = "O";
+    }
+  } else {
+    // 35%+ / 37%+NIIT / Irrevocable Trust
+    if (isZero) {
+      r.nm = "B"; r.ism = "O"; r.tsy = "O"; r.tmmf = "O"; r.hysa = "C"; r.cd = "O"; r.clo = "O";
+    } else if (rate >= 9.0) {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "X"; r.cd = "X"; r.clo = "X"; r.nm = "X";
+      r.ism = (name === "California" || name === "New York" || name === "New Jersey" || name === "Maryland" || name === "Massachusetts") ? "B" : (isDC || isMN ? "C" : "O");
+    } else if (rate >= 5.5) {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "C"; r.cd = "C"; r.clo = "C";
+      r.nm = (name === "Wisconsin" || name === "Connecticut") ? "X" : "C";
+      r.ism = (name === "Virginia") ? "B" : "B";
+      if (rate >= 7.5) { r.hysa = "X"; r.cd = "X"; r.clo = "X"; }
+    } else {
+      r.tsy = "B"; r.tmmf = "B"; r.hysa = "C"; r.cd = "C"; r.clo = "C";
+      r.nm = isND ? "B" : "O";
+      r.ism = "B";
+      if (isUT) r.nm = "O";
+    }
+  }
+
+  // Structural state overrides (apply across ALL brackets!)
+  if (isCliff50) r.repo = "X";
+  else if (isNJ || ["Idaho","Indiana","Iowa","Kansas","Hawaii","Maine","Maryland","Massachusetts","Minnesota","Oregon","Vermont","Wisconsin","District of Columbia"].includes(name)) r.repo = "C";
+
+  if (isDC && br === "high") r.nm = "X";
+  if (isMuniTrap) { r.ism = "X"; if (br !== "low") r.nm = "X"; }
+  if (isMN && br !== "low") r.ism = "C";
+  if (isPA) r.cd = "X"; // Philly SIT 6.805% brokered CD trap
+  if (name === "Rhode Island" && r.cd !== "X") r.cd = "C"; // 2027-2029 >$1M surtax
+
+  // BOXX quirks
+  if (name === "Missouri" && br !== "low") r.boxx = "B";
+  else if (["South Carolina","Arizona","Montana"].includes(name) && br !== "low") r.boxx = "O";
+  else if (["Washington","Massachusetts","Maryland","California","New York","Oregon"].includes(name)) r.boxx = "X";
+  else r.boxx = "C";
+
+  // CA HSA note & NH zero-tax clarity & ND double-exempt
+  if (isND && br === "high") r.nm = "B";
+  if (isPA && br === "low") r.hysa = "O"; // direct bank exempt in Philly, brokered taxed
+
+  return r;
+}
+
+function getFiltered() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const sort = document.getElementById("sort").value;
+  let arr = RAW.filter(r => {
+    if (state.filter !== "all" && !r[3].includes(state.filter)) return false;
+    if (q) {
+      const hay = r.join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  if (sort === "rateDesc") arr.sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  else if (sort === "rateAsc") arr.sort((a,b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+  else arr.sort((a,b) => a[0].localeCompare(b[0]));
+  return arr;
+}
+
+function renderMatrix(arr) {
+  const body = document.getElementById("matrix-body");
+  const qualHeader = `<tr class="border-b border-[var(--border)] bg-[var(--background)]">
+    <td colspan="11" class="px-3 py-1.5 text-xs font-semibold text-[var(--primary)] tracking-wide uppercase">
+      Qualified Accounts (Pinned &middot; Federal Bracket Invariant &middot; Ignore State Tax Except CA/NJ HSAs)
+    </td>
+  </tr>`;
+  const qualRows = QUALIFIED.map((q, idx) => {
+    const badges = COLS.map(([k]) => {
+      const v = q.scores[k];
+      return `<td class="px-1.5 py-2 text-center">
+        <span class="inline-block w-[68px] py-0.5 rounded text-xs font-medium rating-${v}">${LABEL[v]}</span>
+      </td>`;
+    }).join("");
+    const pillCls = idx === 2 ? "rating-C" : "rating-B";
+    return `<tr class="qual-row hover:bg-[var(--background)] cursor-pointer transition border-b border-[var(--card-border)]" onclick="openQualModal(${idx})">
+      <td class="sticky-col px-3 py-2 border-r border-[var(--card-border)]">
+        <div class="font-semibold text-[var(--foreground)]">${q.name}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${q.sub}</div>
+        <div class="mt-0.5"><span class="px-1 py-0.2 rounded text-xs ${pillCls}">${q.tag}</span></div>
+      </td>
+      ${badges}
+      <td class="px-3 py-2 text-xs text-[var(--foreground)]">${q.shortPick}</td>
+    </tr>`;
+  }).join("");
+  const nqHeader = `<tr class="border-y border-[var(--border)] bg-[var(--background)]">
+    <td colspan="11" class="px-3 py-1.5 text-xs font-semibold text-[var(--muted-foreground)] tracking-wide uppercase">
+      Non-Qualified / Taxable Accounts &mdash; 50 States + DC (Showing ${arr.length} of 51)
+    </td>
+  </tr>`;
+  const stateRows = arr.map(r => {
+    const sc = computeRatings(r, state.bracket);
+    const badges = COLS.map(([k]) => {
+      const v = sc[k];
+      return `<td class="px-1.5 py-2 text-center">
+        <span class="inline-block w-[68px] py-0.5 rounded text-xs font-medium rating-${v}">${LABEL[v]}</span>
+      </td>`;
+    }).join("");
+    const tagPills = r[3].filter(t => ["cliff","muni","local","boxx"].includes(t)).map(t => {
+      const map = { cliff: "Cliff", muni: "MuniTrap", local: "Local", boxx: "BOXX" };
+      const cls = (t === "cliff" || t === "muni") ? "rating-X" : "rating-C";
+      return `<span class="px-1 py-0.2 rounded text-xs ${cls}">${map[t]}</span>`;
+    }).join(" ");
+    const safeName = r[0].replace(/'/g, "\\'");
+    return `<tr class="hover:bg-[var(--background)] cursor-pointer transition" onclick="openModal('${safeName}')">
+      <td class="sticky-col px-3 py-2 border-r border-[var(--card-border)]">
+        <div class="font-semibold text-[var(--foreground)]">${r[0]}</div>
+        <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${r[2]}</div>
+        ${tagPills ? `<div class="flex flex-wrap gap-1 mt-0.5">${tagPills}</div>` : ""}
+      </td>
+      ${badges}
+      <td class="px-3 py-2 text-xs text-[var(--foreground)]">${r[4]}</td>
+    </tr>`;
+  }).join("");
+  body.innerHTML = qualHeader + qualRows + nqHeader + (stateRows || `<tr><td colspan="11" class="px-4 py-8 text-center text-[var(--muted-foreground)]">No matching states found.</td></tr>`);
+}
+
+function renderBuckets(arr) {
+  const wrap = document.getElementById("buckets-wrap");
+  const qualCard = `<div class="p-3.5 rounded-lg bg-[var(--card)] border border-[var(--primary)] flex flex-col gap-2">
+    <div class="border-b border-[var(--card-border)] pb-2">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-semibold text-sm">Qualified Accounts (Pinned Top)</h3>
+        <span class="px-1.5 py-0.5 rounded text-xs font-medium rating-B">3</span>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Skip state tax &amp; ban Munis/BOXX (CA/NJ HSA exception!)</p>
+    </div>
+    <div class="space-y-1.5">
+      ${QUALIFIED.map((q, idx) => `<button onclick="openQualModal(${idx})" class="w-full text-left px-2.5 py-1.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] hover:border-[var(--primary)] cursor-pointer transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium text-xs">${q.name}</span>
+          <span class="text-xs text-[var(--muted-foreground)]">${q.sub}</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${q.shortPick}</div>
+      </button>`).join("")}
+    </div>
+  </div>`;
+  const groups = [
+    { title: "0% Ordinary Tax States (9)", sub: "≤32% fed: HYSA/CD/CLOA · ≥35%+N: Nat'l Muni (WA: avoid BOXX >$290k!)", match: r => r[3].includes("zero"), tone: "rating-B" },
+    { title: "50% / 80% Fund-Cliff States (4)", sub: "CA, NY, CT (50% qtr cliff — NO SPAXX!) · NJ (80% QIF — no GSEs)", match: r => r[3].includes("cliff"), tone: "rating-X" },
+    { title: "Muni-Trap Jurisdictions (6)", sub: "DC (post-'24), IL, IA, WI, OK, MN (95% cliff) — default to T-Bills!", match: r => r[3].includes("muni"), tone: "rating-X" },
+    { title: "Local Unearned-Income Tax States (9)", sub: "NY/NYC, OR/PDX, MD, KS, PA/Philly, MI, IN, IA, OH — add local rate!", match: r => r[3].includes("local"), tone: "rating-C" },
+    { title: "BOXX / Capital Gains Outliers (7)", sub: "Favorable: MO (0%), SC, MT, AZ · Trap: WA, MA (12.5% STCG), MD", match: r => r[3].includes("boxx"), tone: "rating-C" },
+    { title: "Standard Pro-Rata States (Mid/Low/High)", sub: "Clean pro-rata Treasury pass-through; no 50% cliff or muni trap", match: r => !r[3].includes("zero") && !r[3].includes("cliff") && !r[3].includes("muni") && !r[3].includes("local") && !r[3].includes("boxx"), tone: "rating-O" },
+  ];
+  wrap.innerHTML = qualCard + groups.map(g => {
+    const items = arr.filter(g.match);
+    if (!items.length) return "";
+    return `<div class="p-3.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex flex-col gap-2">
+      <div class="border-b border-[var(--card-border)] pb-2">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-semibold text-sm">${g.title}</h3>
+          <span class="px-1.5 py-0.5 rounded text-xs font-medium ${g.tone}">${items.length}</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${g.sub}</p>
+      </div>
+      <div class="space-y-1.5">
+        ${items.map(r => {
+          const safe = r[0].replace(/'/g, "\\'");
+          return `<button onclick="openModal('${safe}')" class="w-full text-left px-2.5 py-1.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] hover:border-[var(--primary)] cursor-pointer transition">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-medium text-xs">${r[0]}</span>
+              <span class="text-xs tabular-nums text-[var(--muted-foreground)]">${r[2]}</span>
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)] truncate mt-0.5">${r[4]}</div>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+const PRODUCTS = [
+  // Direct Treasuries
+  { cat: "tsy", ticker: "Direct T-Bills (1–3M / 1Y)", name: "U.S. Treasury Bills", tier: "Tier A", yld: "4.31%–4.74% par", dur: "0.08–0.96 yr", er: "0.00%", tax: "100% state-exempt", schwab: "$0 online (auction & secondary)",
+    what: "Zero-coupon sovereign debt maturing in 4–52 weeks, bought at discount and maturing at par. Unlimited U.S. sovereign backing (no $250k FDIC cap).",
+    useWhen: "Cash stays untouched 4–52 weeks; best raw risk-free yield in the market (+18 to +43 bps over Treasury ETFs). Default winner for high-tax states, entities/C-Corps, and $250k–$10M+ balances.",
+    skipWhen: "You need intraday cash liquidity with zero price move or don't want to manage maturity rolls." },
+  { cat: "tsy", ticker: "Direct T-Notes (2–3Y)", name: "U.S. Treasury Notes", tier: "Tier A", yld: "4.81%–4.82% par", dur: "1.9–2.75 yr", er: "0.00%", tax: "100% state-exempt", schwab: "$0 online (auction & secondary)",
+    what: "Fixed-coupon sovereign notes maturing in 2–3 years; immune to call risk and corporate defaults.",
+    useWhen: "Hard-dated 2–3Y liability (house, tuition, tax reserve) in a high-tax state (OR/CA/NYC/HI/MN/NJ/WI/DC) or as the core 3Y anchor ladder.",
+    skipWhen: "You may need cash early after a rate spike (−2.75% shock on +100 bps) or you're in a 0%-tax state at ≤32% fed (CDs pay +18 bps more)." },
+  // Treasury ETFs
+  { cat: "tsy", ticker: "VBIL", name: "Vanguard 0–3M Treasury Bill ETF", tier: "Tier A", yld: "4.02% 30d SEC", dur: "0.10 yr (−0.10%)", er: "0.06%", tax: "100.00% U.S. (TY25 PASS)", schwab: "$0 online ETF",
+    what: "Vanguard's ultra-low-cost fixed 0–3 month U.S. T-Bill ETF; trades intraday with T+1 settlement.",
+    useWhen: "Default buy-and-hold taxable Treasury ETF — cheapest fee (0.06%), cleanest 100% state exemption (CA/NY/CT 50%-cliff safe), beats SGOV by ~3–6 bps after tax.",
+    skipWhen: "You need maximum legacy block-order depth (SGOV) or want floating-rate reset upside during Fed hikes (TFLO)." },
+  { cat: "tsy", ticker: "SGOV", name: "iShares 0–3M Treasury Bond ETF", tier: "Tier A", yld: "3.99% 30d SEC · 4.26% YTM", dur: "0.12 yr (−0.12%)", er: "0.09%", tax: "95.14% U.S. (TY25 PASS)", schwab: "$0 online ETF",
+    what: "Legacy flagship 0–3 month fixed T-Bill ETF with massive institutional/options liquidity.",
+    useWhen: "Executing very large intraday blocks, needing tightest legacy options/collateral convention, or acting as the fixed-bill wash-sale swap partner against TFLO.",
+    skipWhen: "Pure buy-and-hold in high-tax states (VBIL saves 3 bps ER + ~3 bps from avoiding SGOV's 4.86% non-exempt slice in NYC)." },
+  { cat: "tsy", ticker: "TFLO", name: "iShares Treasury Floating Rate ETF", tier: "Tier A", yld: "4.13% 30d SEC · 4.42% YTM", dur: "0.01 yr (−0.01%)", er: "0.15%", tax: "99.21% U.S. (TY25 PASS)", schwab: "$0 online ETF",
+    what: "Holds ~1Y U.S. Treasury Floating Rate Notes (FRNs) whose coupons reset weekly off the 13-week T-Bill auction + spread.",
+    useWhen: "You want top live SEC yield among Treasury ETFs (+11–14 bps over VBIL/SGOV), near-zero rate-hike shock (−0.01%), Qualified-account cash, or a wash-sale swap partner for SGOV/VBIL.",
+    skipWhen: "Rates are falling fast (fixed T-Bills keep the higher coupon ~4–6 wks longer) or you want the lowest ER (0.06% VBIL)." },
+  { cat: "tsy", ticker: "IBTH / IBTJ", name: "iShares iBonds Treasuries (2027 / 2029)", tier: "Tier C", yld: "4.56% / 4.82% YTM", dur: "0.53 / 2.34 yr", er: "0.07%", tax: "99.84% / 99.82% (TY25 PASS)", schwab: "$0 online ETF",
+    what: "Defined-maturity Treasury ETFs that liquidate back into cash in Dec 2027 (IBTH) and Dec 2029 (IBTJ).",
+    useWhen: "You want a date-certain Treasury ladder inside a single ticker (no manual bond rolling) with clean CA/NY/CT 50%-cliff pass status.",
+    skipWhen: "IBTH vs. direct 1Y T-Bill (direct pays 4.74% vs. IBTH 4.56% YTM since IBTH matures mid-to-late 2027). Note PA taxes sale gains on post-1994 Treasuries." },
+  // MMFs & HYSA
+  { cat: "mmf", ticker: "SNSXX / SUTXX", name: "Schwab U.S. Treasury MMF (Inv / Ultra)", tier: "Tier A", yld: "3.83% / 3.98% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "TY25 % UNVERIFIED (chk PDF)", schwab: "Native $0 / $1M min · Manual sell",
+    what: "Schwab-native pure U.S. Treasury money market funds; open to BOTH individuals and entities/C-Corps.",
+    useWhen: "Simple $1.00-NAV cash parking inside Schwab (especially C-Corps/LLCs barred from SWVXX/SWTXX) or $1M+ balances unlocking SUTXX (+15 bps).",
+    skipWhen: "Yield lags direct T-Bills by 30–59 bps post-hike; verify TY 2025 PDF before CA/NY/CT tax filing. Requires manual sell (T+1) — no auto-liquidation!" },
+  { cat: "mmf", ticker: "VUSXX / FDLXX", name: "Vanguard / Fidelity Treasury MMFs", tier: "Tier A", yld: "VUSXX 4.11% · FDLXX UNVER.", dur: "0.00 yr ($1 NAV)", er: "VUSXX 0.07%", tax: "100.00% / 98.67% (PASS)", schwab: "External custodian (fee-gated at Schwab)",
+    what: "Flagship Treasury-only MMFs at Vanguard and Fidelity, both verified PASS on CA/NY/CT 50% quarterly cliffs.",
+    useWhen: "Holding cash natively at Vanguard (VUSXX) or Fidelity (FDLXX) — superior yield/expense ratios vs. Schwab's retail Treasury MMF.",
+    skipWhen: "Inside a Charles Schwab account (up to $74.95 transaction fee or unavailable — use SNSXX/VBIL/TFLO instead)." },
+  { cat: "mmf", ticker: "SPAXX / SNVXX / SNOXX", name: "Repo-Heavy Gov't MMFs", tier: "Tier A*", yld: "SNVXX/SNOXX 3.84% · SPAXX UNV.", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "SPAXX 50.90% → FAILS CA/NY/CT!", schwab: "SNVXX/SNOXX native · SPAXX ext.",
+    what: "Government money funds mixing T-Bills, agency debt, and repurchase agreements (repos).",
+    useWhen: "Qualified accounts (IRAs/Roth/401k/non-CA/NJ HSAs) or 0%-tax states where state-tax cliffs don't exist.",
+    skipWhen: "CA, NY, CT taxable accounts! Repos/GSEs triggered SPAXX's 0% exemption fail — and SNVXX/SNOXX/NJ require strict verification." },
+  { cat: "mmf", ticker: "HYSA (Top FDIC)", name: "High-Yield Savings Accounts", tier: "Tier A", yld: "4.60% APY (Nat'l avg 0.59%)", dur: "0.00 yr", er: "0.00%", tax: "100% state-taxable", schwab: "External bank (Schwab Inv. Savings 3.75%)",
+    what: "FDIC-insured ($250k/depositor/bank/cat.) variable-rate online savings accounts (e.g., Happen Bank, CIT Platinum).",
+    useWhen: "0%-tax states (≤32% fed), low-tax states (≤24% fed), balances ≤$250k, and Philadelphia residents (direct bank HYSA escapes 3.735% Philly SIT!).",
+    skipWhen: "High-tax states (CA/NYC/OR/MN/HI/NJ/DC) where after-tax HYSA drops to 2.04%–2.22% — crushed by 3M T-Bills (2.62%)!" },
+  { cat: "mmf", ticker: "SWVXX / SNAXX", name: "Schwab Prime Advantage MMF (Inv / Ultra)", tier: "Tier B", yld: "4.01% / 4.16% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "100% state-taxable", schwab: "Native $0 / $1M · RETAIL ONLY",
+    what: "Prime MMFs investing in commercial paper, bank CDs, and short corporate debt. Subject to SEC 2a-7 stress liquidity fees.",
+    useWhen: "Natural-person IRAs/Roth/HSAs or 0%-tax states (≤32% fed) wanting $1.00 NAV inside Schwab (+18 bps over SNSXX).",
+    skipWhen: "C-Corps/LLCs (ineligible!), high-tax states, or Philadelphia (taxed at 6.805% SIT!)." },
+  // CDs & I-Bonds
+  { cat: "cd", ticker: "Non-Callable CDs (1Y / 3Y)", name: "FDIC Direct / Brokered CDs", tier: "Tier A", yld: "4.85% (1Y) / 5.00% (3Y)*", dur: "0.96 / 2.75 yr", er: "Embedded", tax: "100% state-taxable", schwab: "CD OneSource (4.63–5.10% headline)",
+    what: "FDIC-insured fixed-term bank CDs. ALWAYS enable the Non-Callable filter on Schwab (callable CDs hand upside to the bank!). Mandatory interest payout.",
+    useWhen: "IRAs/Roth/non-CA/NJ HSAs (zero state drag!) and 0%-tax states (≤32% fed) for dated 1Y–3Y cash; keep brokered CDs ≤$240k per bank charter.",
+    skipWhen: "High-tax states (CDs need +95–160 bps over T-Bills!), Philadelphia (brokered CDs hit 6.805% SIT — use direct BANK CDs instead!), or RI/HI/WA ahead of 2027–2028 tax hikes." },
+  { cat: "cd", ticker: "Series I Savings Bonds", name: "Treasury Inflation Savings Bonds", tier: "Tier A", yld: "5.51% (1.40% fix + 2.04% CPI)", dur: "Non-marketable", er: "0.00%", tax: "100% state-exempt · Fed deferred", schwab: "TreasuryDirect only (not Schwab)",
+    what: "Non-marketable sovereign bonds resetting inflation semiannually. $10k/yr/SSN cap, 12-mo hard lockup, 3-mo interest penalty if redeemed <5 yrs.",
+    useWhen: "Longer-term (18–24+ mos or 5+ yrs) inflation-protected reserve in high-tax states (no state tax, federal deferral until redemption).",
+    skipWhen: "Hard 12-month horizon (3-mo penalty trims 5.51% → ~4.13% pre-tax, losing to 1Y T-Bill 4.74%!) or large cash balances (capped at $10k/yr)." },
+  // Munis
+  { cat: "muni", ticker: "SWTXX / IBMP / IBMR / SUB", name: "National Municipal Funds & ETFs", tier: "Tier A/B", yld: "2.98% / 3.19% / 3.28% / 3.26%", dur: "0.00–1.95 yr", er: "0.07–0.10% (ETFs)", tax: "Fed-exempt · Usually state-taxed", schwab: "SWTXX retail only · ETFs $0",
+    what: "Federally tax-exempt municipal bond funds/MMFs spanning all states. Check AMT-Free status if client is near AMT.",
+    useWhen: "35%+NIIT / 37%+NIIT / Irrevocable Trusts (>$16k) in 0%-tax states (FL/TX/NH/NV/SD/TN/WY/AK) OR North Dakota (rare state that exempts out-of-state munis!).",
+    skipWhen: "ANY Qualified account (wasted 150–185 bps haircut!), ≤32% federal brackets, post-2024 DC, or IL/IA/WI/OK muni-trap states." },
+  { cat: "muni", ticker: "SWKXX / SCAXX", name: "Schwab CA Muni MMF (Inv / Ultra)", tier: "Tier A/B", yld: "2.69% / 2.84% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "Double-exempt (Fed + CA)", schwab: "Native $0 / $1M · RETAIL ONLY",
+    what: "California-only municipal money market fund exempt from both federal and CA income tax (up to 13.30%).",
+    useWhen: "CA 37%+NIIT individuals & trusts (beats 4.60% HYSA by +58–73 bps after tax!) or taxable CA-only liquid reserves (and potentially CA HSAs!).",
+    skipWhen: "≤32% fed, non-CA residents, C-Corps/LLCs (ineligible), or IRAs/Roth." },
+  { cat: "muni", ticker: "SWYXX / SNYXX", name: "Schwab NY Muni MMF (Inv / Ultra)", tier: "Tier A/B", yld: "3.04% / 3.19% 7d SEC", dur: "0.00 yr ($1 NAV)", er: "UNVERIFIED", tax: "Triple-exempt (Fed+NYS+NYC)", schwab: "Native $0 / $1M · RETAIL ONLY",
+    what: "New York-only muni MMF exempt from Federal, NYS (up to 10.90%), and NYC (3.876%) / Yonkers taxes — 6.84%–7.18% TEY at top bracket!",
+    useWhen: "NYC / Yonkers / high-bracket NYS residents in 35%+NIIT / 37%+NIIT / Trusts (crushes HYSA by +100 bps and beats 3M T-Bills by +42 bps!).",
+    skipWhen: "≤32% fed, non-NY residents, entities/C-Corps, or IRAs/Roth." },
+  { cat: "muni", ticker: "SCVA", name: "Sterling Capital VA Interm. Tax-Free ETF", tier: "Tier B", yld: "Check live quote", dur: "Intermediate", er: "ETF", tax: "Double-exempt (Fed + VA)", schwab: "$0 online ETF at Schwab!",
+    what: "Single-state Virginia municipal ETF (no Vanguard/iShares/Schwab VA muni ETF exists); open-end options include PRVAX/FRVAX.",
+    useWhen: "High-bracket Virginia residents (5.75% > $17k, 35%+NIIT/37%+NIIT) wanting Schwab-native $0-commission VA double-exempt muni exposure.",
+    skipWhen: "Strict 0–3m emergency cash (intermediate duration) or non-VA residents / IRAs." },
+  { cat: "muni", ticker: "VNJXX / FMSXX / TMDXX / VOHXX / VPTXX / VYFXX", name: "External Single-State Muni MMFs", tier: "Tier A/B", yld: "Check issuer live", dur: "0.00 yr ($1 NAV)", er: "Issuer-specific", tax: "Double/Triple exempt in-state", schwab: "External custodians (fee-gated at Schwab)",
+    what: "Issuer-native state muni MMFs: Vanguard NJ (VNJXX), NY (VYFXX), OH (VOHXX), PA (VPTXX); Fidelity MA (FMSXX); T. Rowe Price MD (TMDXX). Also MN bond fund FMINX (must clear ≥95% MN cliff!).",
+    useWhen: "Top-bracket residents holding assets directly at Vanguard, Fidelity, or T. Rowe Price (esp. Philly VPTXX dodging 6.805% SIT).",
+    skipWhen: "Buying through Schwab (use direct T-Bills, state munis, or Schwab-native SWKXX/SWYXX instead!)." },
+  // Tier B Cash+ Credit
+  { cat: "credit", ticker: "CLOA / JAAA", name: "AAA CLO ETFs (iShares / Janus)", tier: "Tier B", yld: "5.17% / 5.06% 30d SEC", dur: "0.10 / 0.12 yr", er: "0.20%", tax: "100% state-taxable", schwab: "$0 online ETF",
+    what: "Floating-rate ETFs owning senior AAA-rated tranches of corporate bank-loan pools (~30%+ junior loss subordination). NOT FDIC/sovereign.",
+    useWhen: "IRAs, Roth IRAs, non-CA/NJ HSAs, and 0%-tax states (≤32% fed) — #1 spread-to-duration pickup (+64–75 bps over 3M T-Bills for ~0.10 yr duration!).",
+    skipWhen: "Emergency cash needing zero dip (can temporarily fall 2–5% in credit panics like 2020/2022), high-tax states, or Philly (6.805% SIT!)." },
+  { cat: "credit", ticker: "IBDS / IBDU / VCSH", name: "IG Corporate ETFs (2027 / 2029 / Rolling)", tier: "Tier B/C", yld: "5.00% / 5.55% YTM · 5.48% SEC", dur: "0.45 / 2.25 / 2.70 yr", er: "0.10% / 0.10% / 0.03%", tax: "100% state-taxable", schwab: "$0 online ETF",
+    what: "Investment-grade corporate bond ETFs: IBDS (matures Dec 2027) & IBDU (matures Dec 2029) self-liquidate into cash; VCSH rolls perpetually (1–5Y).",
+    useWhen: "IRAs/Roth/non-CA/NJ HSAs or 0%-tax states wanting fixed-rate IG corporate pickup (+26 to +73 bps over Treasuries); pick IBDS/IBDU for hard target dates.",
+    skipWhen: "High-tax states (tax kills the credit spread) or unpredictable cash (IBDU/VCSH drop −2.25% to −2.70% on +100 bps)." },
+  // Edge-case / Tax-deferral
+  { cat: "edge", ticker: "BOXX", name: "Alpha Architect 1–3M Box ETF", tier: "Edge", yld: "4.71% implied (96d)", dur: "0.26 yr", er: "0.1949% net", tax: "Deferral → LTCG* (§1258 risk!)", schwab: "$0 online ETF",
+    what: "Uses OCC-cleared SPX box spreads + AP in-kind redemptions to defer ordinary T-Bill-like return into capital gains (0 distributions in 2025/2023; $0.29 in 2024).",
+    useWhen: "High-bracket taxable clients who knowingly accept IRS §1258 recharacterization risk — uniquely strong in MO (0% all cap gains!), SC (~2.92% eff. LTCG), MT (4.10%), AZ (25% LTCG cut).",
+    skipWhen: "Qualified accounts (useless!), WA >$290k LTCG (triggers 7%–9.9% excise tax!), MA <1 yr (12.5% STCG!), MD >$350k (11.8% LTCG!), or conservative clients avoiding IRS audit risk." },
+  { cat: "edge", ticker: "3Y A- MYGA", name: "Multi-Year Guaranteed Annuity (AM Best A-/A)", tier: "Edge", yld: "5.65% (Aug 31, '26 ref)", dur: "3Y surrender", er: "Embedded", tax: "Tax-deferred → ord. on exit", schwab: "Insurance carrier (outside Schwab)",
+    what: "Fixed annuity backed by insurer general account (NOT FDIC/sovereign); state guaranty caps ~$250k–$500k. Surrender charges + MVA apply early.",
+    useWhen: "Taxable clients age >59½ (no 10% IRS penalty!) in 0%–mid-tax states locking 3Y capital untouched for tax-deferred compounding (3Y after-tax CAGR 3.42%–5.00%).",
+    skipWhen: "Under age 59½ (10% penalty!), IRAs/Roth (redundant tax wrapper!), liquidity needed <3 yrs, or HI/RI/WA ahead of 2027–2028 tax hikes." }
+];
+
+const PROD_CATS = [
+  ["all", "All (22)"],
+  ["tsy", "Treasuries & ETFs (6)"],
+  ["mmf", "MMFs & HYSA (5)"],
+  ["cd", "CDs & I-Bonds (2)"],
+  ["muni", "Munis (5)"],
+  ["credit", "Tier B Cash+ (2)"],
+  ["edge", "BOXX & MYGA (2)"]
+];
+
+function setProdCat(c) {
+  state.prodCat = c;
+  renderProducts();
+}
+
+function renderProducts() {
+  const wrap = document.getElementById("products-wrap");
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const cat = state.prodCat || "all";
+  const items = PRODUCTS.filter(p => {
+    if (cat !== "all" && p.cat !== cat) return false;
+    if (q && !(p.ticker + " " + p.name + " " + p.what + " " + p.useWhen + " " + p.skipWhen + " " + p.tax).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const showdown = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 sm:p-4 space-y-2.5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <h2 class="text-sm font-semibold">Head-to-Head Showdown: <code>SGOV</code> vs. <code>VBIL</code> vs. <code>TFLO</code> (Dec 17–18, 2026)</h2>
+      <span class="text-xs text-[var(--muted-foreground)]">All 3 passed TY 2025 CA/NY/CT 50% cliff &middot; $0 online at Schwab</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-3 font-medium">Ticker</th>
+            <th class="py-1.5 px-2 font-medium">Mandate</th>
+            <th class="py-1.5 px-2 font-medium text-right">30d SEC</th>
+            <th class="py-1.5 px-2 font-medium text-right">YTM</th>
+            <th class="py-1.5 px-2 font-medium text-right">ER</th>
+            <th class="py-1.5 px-2 font-medium text-right">Eff. Dur.</th>
+            <th class="py-1.5 px-2 font-medium text-right">TY25 U.S. %</th>
+            <th class="py-1.5 pl-3 font-medium">Pick When&hellip;</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--card-border)]">
+          <tr>
+            <td class="py-2 pr-3 font-semibold"><span class="px-1.5 py-0.5 rounded rating-B">VBIL</span></td>
+            <td class="py-2 px-2">Fixed 0–3M T-Bills</td>
+            <td class="py-2 px-2 text-right tabular-nums">4.02%</td>
+            <td class="py-2 px-2 text-right text-[var(--muted-foreground)]">UNV.</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">0.06%</td>
+            <td class="py-2 px-2 text-right tabular-nums">0.10 yr</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">100.00%</td>
+            <td class="py-2 pl-3">Default taxable buy-and-hold (cheapest + cleanest state exemption)</td>
+          </tr>
+          <tr>
+            <td class="py-2 pr-3 font-semibold"><span class="px-1.5 py-0.5 rounded rating-O">SGOV</span></td>
+            <td class="py-2 px-2">Fixed 0–3M T-Bills</td>
+            <td class="py-2 px-2 text-right tabular-nums">3.99%</td>
+            <td class="py-2 px-2 text-right tabular-nums">4.26%</td>
+            <td class="py-2 px-2 text-right tabular-nums">0.09%</td>
+            <td class="py-2 px-2 text-right tabular-nums">0.12 yr</td>
+            <td class="py-2 px-2 text-right tabular-nums">95.14%</td>
+            <td class="py-2 pl-3">Huge block orders / legacy options depth / wash-sale pair vs. TFLO</td>
+          </tr>
+          <tr>
+            <td class="py-2 pr-3 font-semibold"><span class="px-1.5 py-0.5 rounded rating-B">TFLO</span></td>
+            <td class="py-2 px-2">Treasury FRNs (~1Y, wkly reset)</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">4.13%</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">4.42%</td>
+            <td class="py-2 px-2 text-right tabular-nums">0.15%</td>
+            <td class="py-2 px-2 text-right tabular-nums font-medium">0.01 yr</td>
+            <td class="py-2 px-2 text-right tabular-nums">99.21%</td>
+            <td class="py-2 pl-3">Max live yield + hike shield (&minus;0.01%), IRAs, or swap partner vs. VBIL/SGOV</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-[var(--muted-foreground)]"><strong>Wash-sale tip:</strong> Don't swap <code>SGOV</code> &harr; <code>VBIL</code> at a loss within 30 days (same 0–3M mandate). Swap <code>SGOV</code>/<code>VBIL</code> &harr; <code>TFLO</code> (fixed bills vs. floating notes). Need zero ER &amp; +18–43 bps more? Buy direct 1–3M T-Bills (4.31%–4.42%).</p>
+  </div>`;
+
+  const chips = `<div class="flex flex-wrap items-center gap-1.5 text-xs">
+    ${PROD_CATS.map(([id, label]) => `<button onclick="setProdCat('${id}')" class="px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer ${cat === id ? "chip-active" : "bg-[var(--card)] text-[var(--foreground)]"}">${label}</button>`).join("")}
+  </div>`;
+
+  const cards = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+    ${items.map(p => {
+      const tone = p.tier.includes("Tier A") ? "rating-B" : (p.tier.includes("Tier B") ? "rating-O" : "rating-C");
+      return `<div class="p-3.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex flex-col gap-2 text-xs leading-relaxed">
+        <div class="flex items-start justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+          <div>
+            <div class="font-semibold text-sm text-[var(--foreground)]">${p.ticker}</div>
+            <div class="text-[var(--muted-foreground)]">${p.name}</div>
+          </div>
+          <span class="px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${tone}">${p.tier}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 tabular-nums bg-[var(--background)] rounded-md p-2 border border-[var(--card-border)]">
+          <div><span class="text-[var(--muted-foreground)]">Yield:</span> <span class="font-medium">${p.yld}</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Dur:</span> <span class="font-medium">${p.dur}</span></div>
+          <div><span class="text-[var(--muted-foreground)]">ER:</span> <span class="font-medium">${p.er}</span></div>
+          <div><span class="text-[var(--muted-foreground)]">Schwab:</span> <span class="font-medium">${p.schwab.split(" · ")[0]}</span></div>
+          <div class="col-span-2"><span class="text-[var(--muted-foreground)]">State Tax:</span> <span class="font-medium">${p.tax}</span></div>
+        </div>
+        <p class="text-[var(--muted-foreground)]">${p.what}</p>
+        <div class="space-y-1.5 mt-auto pt-1 border-t border-[var(--card-border)]">
+          <div><span class="font-semibold text-[var(--success)]">&#9733; Use when:</span> ${p.useWhen}</div>
+          <div><span class="font-semibold text-[var(--error)]">&#10005; Skip when:</span> ${p.skipWhen}</div>
+        </div>
+      </div>`;
+    }).join("") || `<div class="col-span-full p-8 text-center text-xs text-[var(--muted-foreground)] rounded-lg bg-[var(--card)] border border-[var(--border)]">No matching products found.</div>`}
+  </div>`;
+
+  wrap.innerHTML = showdown + chips + cards;
+}
+
+// === RATE TIMELINE DATA (Verified Primary Sources: Federal Reserve Dec 9, 2026 SEP, Nov 12, 2026 Revised Calendar, RateProbability OIS Dec 19, 2026) ===
+const TIMELINE_LABELS = ["Dec '26", "Jan '27", "Mar '27", "Jun '27", "Sep '27", "Nov '27", "Mid '28", "End '28", "End '29", "Long-Run"];
+const SEP_PATH = [4.13, 4.25, 4.40, 4.55, 4.60, 4.60, 4.35, 4.10, 3.60, 3.40]; // Official FOMC SEP medians: 2026=4.1%, 2027=4.6%, 2028=4.1%, 2029=3.6%, LR=3.4% (interpolated mid-year guideposts)
+
+const SCENARIOS = {
+  base: {
+    id: "base",
+    label: "Base Case (SEP + OIS: 4.70% Peak → '28 Cuts)",
+    short: "Base Case",
+    path: [4.13, 4.33, 4.51, 4.66, 4.70, 4.63, 4.35, 4.10, 3.60, 3.40],
+    callout: "<strong>Current 30-Day Posture (Base Case — 84.0% Jan 27 hike priced):</strong> Stay short &amp; floating through Q1 '27 (<code>TFLO</code> 0.01 yr dur, 1–3M T-Bills, <code>CLOA</code>/<code>JAAA</code> in IRAs/0%-tax states) — don't lock 3Y fixed today when only +8 bps separates 1Y (4.74%) from 3Y (4.82%) and two hikes remain priced. Prepare to pivot into 1Y–3Y non-callable lock-ins during the <strong>Jun–Sep '27 peak window (~4.66%–4.70%)</strong>.",
+    phases: [
+      { title: "Phase 1 · Active Hikes", window: "Now – Apr '27", band: "4.13% → 4.60%", trigger: "Core PCE sticky ~3.3% → 2.9%; Jan 27 (84%) & Mar 17 (69%) hikes.", tone: "rating-C",
+        qual: "TFLO (4.13%), Direct 1–3M T-Bills (4.31–4.42%), CLOA/JAAA (5.17%/5.06%).",
+        nonQual: "Direct 1–3M T-Bills, VBIL (100% U.S.), TFLO (99.2%). NY/CA 37%+: SWYXX/SWKXX.",
+        signal: "Core PCE breaks below 2.7% or OIS prices <25% odds for next hike.",
+        avoid: "3Y fixed T-Notes/CDs/IBDU (+8 bps pickup vs. 1Y not worth duration shock)." },
+      { title: "Phase 2 · Peak / Lock-In Window", window: "Jun – Sep '27", band: "4.66% – 4.70%", trigger: "Terminal rate zone (SEP 4.6% median; OIS 4.70% peak Sep 15).", tone: "rating-B",
+        qual: "Rotate 50–70% into 1Y–3Y Non-Call CDs, 2–3Y T-Notes, IBTJ, IBDU/VCSH.",
+        nonQual: "2–3Y Direct T-Notes / IBTJ (high-tax states) or IBMR / direct in-state munis.",
+        signal: "Fed shifts statement bias to balanced/two-sided; curve inverts front-to-belly.",
+        avoid: "Leaving excess cash in variable HYSAs, SWVXX, or TFLO past peak." },
+      { title: "Phase 3 · Pivot & Easing", window: "Nov '27 – '28", band: "4.63% → 4.10%", trigger: "First cut risk Nov 17 (29.6% OIS); SEP sees −50 bps through end-2028.", tone: "rating-O",
+        qual: "Hold locked 2–3Y CDs/T-Notes/IBDU/VCSH; roll maturing cash into 2–3Y fixed.",
+        nonQual: "Hold locked T-Notes/munis (IBMR/SUB/SCVA); Series I Bonds (1.40% fixed floor!).",
+        signal: "Policy rate nears 3.6%–4.0% and front-end T-Bills fall below 2–3Y yields.",
+        avoid: "Callable brokered CDs (banks call them right into cuts!) & shrinking FRN yields." },
+      { title: "Phase 4 · Neutral Landing", window: "2029+", band: "3.60% → 3.40%", trigger: "Core PCE reaches 2.0% goal; SEP longer-run median 3.4% (range 3.0–4.0%).", tone: "rating-O",
+        qual: "Rebalance excess cash back to strategic equity/bond mix; keep T-Bills/VCSH core.",
+        nonQual: "Normal curve: laddered 1Y–3Y T-Notes / in-state munis / VBIL operating buffer.",
+        signal: "Watch curve steepening (normal slope rewards modest 1Y–3Y duration again).",
+        avoid: "Over-allocating idle cash at ~3.4% neutral (opportunity cost vs. risk assets)." }
+    ]
+  },
+  hawk: {
+    id: "hawk",
+    label: "Hawkish (8/18 Dots: 4.88% Higher-for-Longer)",
+    short: "Hawkish (4.88%)",
+    path: [4.13, 4.38, 4.63, 4.88, 4.88, 4.88, 4.75, 4.63, 4.13, 3.60],
+    callout: "<strong>Current 30-Day Posture (Hawkish — 8 of 18 FOMC Dots at 4.875%):</strong> Stay aggressively short &amp; floating well into H2 '27. In this path, <code>TFLO</code>, rolling 4–8 week T-Bills, and <code>CLOA</code>/<code>JAAA</code> reprice higher after <em>each</em> hike while 2–3Y fixed bonds suffer mark-to-market drag until inflation genuinely breaks.",
+    phases: [
+      { title: "Phase 1 · Extended Hiking", window: "Now – Jun '27", band: "4.13% → 4.88%", trigger: "Core PCE stays ≥3.0%; Fed hikes Jan, Mar, and Jun (+75 bps total).", tone: "rating-X",
+        qual: "TFLO (0.01 yr dur), rolling 4–8w T-Bills, CLOA/JAAA (resets higher w/ SOFR).",
+        nonQual: "Rolling 4–8w Direct T-Bills, TFLO (99.2%), VBIL; NY/CA top bracket: SWYXX/SWKXX.",
+        signal: "Three straight Core PCE prints ≤0.20% m/m or payroll growth slows sharply.",
+        avoid: "ANY 2–3Y fixed duration (IBDU, VCSH, T-Notes), 3Y MYGAs, & long muni ETFs." },
+      { title: "Phase 2 · Long High Plateau", window: "H2 '27 – Mid '28", band: "4.88% flat", trigger: "Higher-for-longer pause near 4.88% (Central Tendency upper bound 4.9%).", tone: "rating-B",
+        qual: "Harvest floating carry in TFLO/CLOA + gradually leg 1/3 tranches into 1Y–2Y CDs.",
+        nonQual: "1Y–2Y Direct T-Bills/Notes (avoid taxable CDs in high-tax states); build muni ladder.",
+        signal: "10Y–2Y curve turns sharply negative or credit spreads widen >150 bps.",
+        avoid: "Going all-in 3Y fixed too early; keep dry powder if terminal pushes >5.0%." },
+      { title: "Phase 3 · Late Delayed Cuts", window: "Late '28 – Early '29", band: "4.63% → 4.13%", trigger: "Disinflation finally arrives late; gradual −25 bp quarterly easing.", tone: "rating-C",
+        qual: "Lock remaining cash into 2–3Y Non-Call CDs / IBDU / VCSH once cuts confirm.",
+        nonQual: "Lock 2–3Y T-Notes / IBTJ / IBMR / direct in-state munis before yields compress.",
+        signal: "Policy rate drops cleanly below 2Y Treasury yield.",
+        avoid: "Callable CDs & chasing unhedged credit spreads late in a tightening cycle." },
+      { title: "Phase 4 · Higher Neutral", window: "Late '29+", band: "~3.60%+", trigger: "Higher structural r* (SEP upper central tendency 3.6%, range up to 4.0%).", tone: "rating-O",
+        qual: "Balanced 1Y–3Y ladder (IBTJ/IBDU/CDs) + CLOA sleeve for floating diversity.",
+        nonQual: "Laddered T-Notes + state-exempt munis; keep VBIL/direct T-Bills for liquidity.",
+        signal: "Refresh term premium expectations against fiscal/inflation regime.",
+        avoid: "Assuming rates automatically snap back to 2%–3% zero-rate-era norms." }
+    ]
+  },
+  dove: {
+    id: "dove",
+    label: "Dovish / Hard Landing (Early Cuts → 3.25%)",
+    short: "Dovish / Recession",
+    path: [4.13, 4.38, 4.25, 3.88, 3.50, 3.25, 3.00, 3.00, 3.25, 3.10],
+    callout: "<strong>Current 30-Day Posture (Dovish / Growth Shock):</strong> If labor cracks early (only 1/18 SEP dot sits at 3.625% for '27, but growth shocks reprice fast), <strong>reinvestment risk beats duration risk</strong>. Lock 2–3Y <em>sovereign / non-callable FDIC</em> rates <strong>NOW</strong> (4.74%–5.00%) — and <strong>trim credit-beta Cash+ (`CLOA`/`JAAA`/`IBDU`)</strong> before spreads widen!",
+    phases: [
+      { title: "Phase 1 · Final Print & Stall", window: "Now – Q1 '27", band: "4.13% – 4.38%", trigger: "Unemployment breaks above 4.4% or payrolls flip negative post-Jan meeting.", tone: "rating-B",
+        qual: "Lock 2–3Y Non-Call CDs (5.00%), 3Y T-Notes (4.82%), IBTJ (4.82%) immediately!",
+        nonQual: "Lock 2–3Y Direct T-Notes / IBTJ (4.82%), 1Y T-Bills (4.74%), & Series I Bonds (1.40% fix).",
+        signal: "Initial claims spike / ISM <47 / credit spreads start leaking wider.",
+        avoid: "Floating-rate CLOA/JAAA (drawdown 2–5% in panics!) & staying 100% in TFLO/HYSA." },
+      { title: "Phase 2 · Rapid Cutting Cycle", window: "Q2 – Q4 '27", band: "3.88% → 3.25%", trigger: "Fed executes −50 to −100 bps cuts as recession/disinflation hits.", tone: "rating-O",
+        qual: "Ride fixed T-Notes/IBTJ/CDs (price appreciation + locked 4.8%–5.0% coupons!).",
+        nonQual: "Hold locked T-Notes & high-grade GO munis (IBMR/SUB/SCVA); zero reinvestment panic.",
+        signal: "HYSAs/MMFs/TFLO drop below 3.5% within months; IG/CLO spreads peak.",
+        avoid: "Callable CDs (called away instantly!), prime MMFs (stress liquidity fees!), & unhedged FRNs." },
+      { title: "Phase 3 · Trough & Credit Re-Entry", window: "2028", band: "3.00% floor", trigger: "Policy hits accommodative floor (~3.00%); credit spreads wide & juicy.", tone: "rating-C",
+        qual: "Deploy opportunistic dry powder from maturing T-Bills into widened VCSH/CLOA/IG.",
+        nonQual: "Keep sovereign core; opportunistically add high-grade munis if muni/Tsy ratio spikes >90%.",
+        signal: "GDP stabilizes & inflation bottoms near/below 2.0%.",
+        avoid: "Locking 3Y+ T-Notes at 3.00% trough yields — keep duration short at bottoms!" },
+      { title: "Phase 4 · Recovery Normalization", window: "2029+", band: "~3.10%–3.25%", trigger: "Early recovery; yield curve steepens sharply normal.", tone: "rating-O",
+        qual: "Shift cash back to short duration (TFLO/VBIL/T-Bills) ahead of next tightening.",
+        nonQual: "Normal ladder + keep cash lean once real returns compress at neutral.",
+        signal: "Inflation re-accelerates >2.5% → cycle resets to Phase 1.",
+        avoid: "Chasing long duration once recovery pushes yields back up." }
+    ]
+  }
+};
+
+// Official revised 2027 FOMC calendar (Fed release Nov 12, 2026) + RateProbability OIS (Dec 19, 2026)
+const FOMC_2027 = [
+  ["Jan 27, 2027", "4.33%", "+21.0 bps", "0.84", "84.0% HIKE", "C", "Near-certain +25 bps (85.8% CME FedWatch Dec 17) — keep cash floating/short"],
+  ["Mar 17, 2027", "4.51%", "+38.3 bps", "1.53", "69.2% HIKE", "C", "SEP update — watch if 2027 median rises past 4.6% toward 4.88%"],
+  ["Apr 28, 2027", "4.60%", "+47.2 bps", "1.89", "35.6% HIKE", "O", "Potential deceleration point — start scouting 1Y non-callable yields"],
+  ["Jun 09, 2027", "4.66%", "+53.3 bps", "2.13", "24.4% HIKE", "B", "SEP update — opens Base Case peak/lock-in window (4.66%+)"],
+  ["Jul 28, 2027", "4.69%", "+56.8 bps", "2.27", "14.0% HIKE", "B", "Peak plateau test — leg into 1Y–3Y fixed if Core PCE <2.7%"],
+  ["Sep 15, 2027", "4.70%", "+57.4 bps", "2.30", "2.4% HIKE", "B", "SEP update — OIS terminal peak (4.70%); prime 2–3Y lock-in window"],
+  ["Oct 27, 2027", "—", "—", "—", "No Decision", "O", "Strategy meeting ONLY (no rate vote per Nov 12, 2026 Fed release)"],
+  ["Nov 17, 2027", "4.63%", "+50.0 bps", "2.00", "29.6% CUT", "C", "Replaces Dec meeting — first live cut risk; exit excess floaters"],
+  ["Jan 26, 2028", "4.57%", "+44.8 bps", "1.79", "20.8% CUT", "O", "Early-2028 easing follow-through toward 4.1% SEP median"]
+];
+
+const CYCLE_MATRIX = [
+  ["TFLO (Tsy FRN, 0.01 yr)",       ["B","C","X","O"], "Weekly coupon reset — wins hikes, drops fastest on cuts"],
+  ["Direct 1–3M T-Bills",           ["B","O","C","O"], "No ER; rolls up w/ hikes, reinvestment risk on cuts"],
+  ["VBIL / SGOV (0–3M ETF)",        ["B","O","C","O"], "100%/95% U.S. tax shield; lags direct bills 30–43 bps"],
+  ["Treasury MMFs (SNSXX / VUSXX)", ["O","O","C","O"], "Lags hikes by ~30–59 bps (WAM + ER), resets down on cuts"],
+  ["HYSA / Prime MMFs (SWVXX)",     ["O","O","C","O"], "Variable rate; bank beta lags hikes, drops swiftly on cuts"],
+  ["CLOA / JAAA (AAA CLOs)",        ["B","B","C","O"], "Floating SOFR carry +75 bps; risk of 2–5% dip in recession"],
+  ["1Y T-Bill / Non-Call CD / IBTH",["O","B","B","O"], "Bridges hike end & locks ~4.74%–4.85% for 12 mos"],
+  ["2–3Y T-Notes / IBTJ",           ["C","B","B","O"], "Flat 1Y→3Y curve (+8 bps) today; lock at peak for cuts"],
+  ["3Y Non-Call CD / IBDU / VCSH",  ["C","B","B","O"], "Qualified / 0%-state duration lock; −2.3% to −2.7% hike shock"],
+  ["Callable Brokered CDs",         ["X","X","X","X"], "Short-volatility trap: hurts in hikes, called away in cuts!"],
+  ["In-St / Short Munis (SWYXX/IBMR)",["O","B","B","O"],"High-tax shield; longer munis shine locking peak rates"],
+  ["3Y A- MYGAs (>59½)",            ["C","B","B","O"], "Tax-deferred fixed lock; wait for peak if hiking continues"],
+  ["BOXX (LTCG, §1258 risk)",       ["O","O","O","C"], "Tracks T-Bills minus 19.5 bps ER; watch WA/MA/MD/§1258"]
+];
+
+function setScenario(s) {
+  state.scenario = s;
+  renderTimeline();
+}
+
+function buildRateSvg(sc) {
+  const W = 860, H = 280;
+  const padL = 56, padR = 26, padT = 32, padB = 46;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const yMin = 2.8, yMax = 5.2;
+  const n = TIMELINE_LABELS.length;
+  const xAt = i => padL + (i * plotW) / (n - 1);
+  const yAt = v => padT + ((yMax - v) / (yMax - yMin)) * plotH;
+
+  // Phase shaded bands: Hiking (0-2.5), Peak/Lock-In (2.5-4.5), Cutting (4.5-7.2), Neutral (7.2-9)
+  const b1 = xAt(2.5), b2 = xAt(4.5), b3 = xAt(7.2);
+  const bands = `
+    <rect x="${padL}" y="${padT}" width="${(b1 - padL).toFixed(1)}" height="${plotH}" fill="var(--warning)" opacity="0.07"/>
+    <rect x="${b1.toFixed(1)}" y="${padT}" width="${(b2 - b1).toFixed(1)}" height="${plotH}" fill="var(--success)" opacity="0.11"/>
+    <rect x="${b2.toFixed(1)}" y="${padT}" width="${(b3 - b2).toFixed(1)}" height="${plotH}" fill="var(--primary)" opacity="0.07"/>
+    <rect x="${b3.toFixed(1)}" y="${padT}" width="${(xAt(n - 1) - b3).toFixed(1)}" height="${plotH}" fill="var(--muted-foreground)" opacity="0.06"/>
+    <text x="${((padL + b1) / 2).toFixed(1)}" y="${(padT + 16)}" text-anchor="middle" font-size="12" fill="var(--warning)" font-weight="600">Hiking</text>
+    <text x="${((b1 + b2) / 2).toFixed(1)}" y="${(padT + 16)}" text-anchor="middle" font-size="12" fill="var(--success)" font-weight="600">Lock-In Peak</text>
+    <text x="${((b2 + b3) / 2).toFixed(1)}" y="${(padT + 16)}" text-anchor="middle" font-size="12" fill="var(--primary)" font-weight="600">Easing / Cuts</text>
+    <text x="${((b3 + xAt(n - 1)) / 2).toFixed(1)}" y="${(padT + 16)}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)" font-weight="600">Neutral</text>
+  `;
+
+  // Horizontal grid lines at 3.0, 3.5, 4.0, 4.5, 5.0
+  const yTicks = [3.0, 3.5, 4.0, 4.5, 5.0].map(v => {
+    const y = yAt(v).toFixed(1);
+    return `<line x1="${padL}" y1="${y}" x2="${(W - padR)}" y2="${y}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,4"/>
+            <text x="${padL - 8}" y="${(parseFloat(y) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${v.toFixed(1)}%</text>`;
+  }).join("");
+
+  // X-axis labels
+  const xTicks = TIMELINE_LABELS.map((lbl, i) => {
+    const x = xAt(i).toFixed(1);
+    return `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${lbl}</text>`;
+  }).join("");
+
+  const sepD = SEP_PATH.map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+  const actD = sc.path.map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
+
+  const dots = sc.path.map((v, i) => {
+    const cx = xAt(i).toFixed(1), cy = yAt(v);
+    const showLbl = [0, 2, 4, 7, 9].includes(i);
+    const ly = (i === 4 || v > 4.65) ? (cy - 10) : (cy + 18);
+    return `<circle cx="${cx}" cy="${cy.toFixed(1)}" r="4.5" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5"/>` +
+      (showLbl ? `<text x="${cx}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${v.toFixed(2)}%</text>` : "");
+  }).join("");
+
+  const sepDots = SEP_PATH.map((v, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(v).toFixed(1)}" r="3" fill="var(--muted-foreground)" opacity="0.75"/>`).join("");
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[600px]" role="img" aria-label="Projected Fed Funds Rate Path and Cash Rotation Phases">
+    ${bands}
+    ${yTicks}
+    <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1.2"/>
+    ${xTicks}
+    <path d="${sepD}" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-dasharray="6,5" opacity="0.85"/>
+    <path d="${actD}" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    ${sepDots}
+    ${dots}
+  </svg>`;
+}
+
+function renderTimeline() {
+  const wrap = document.getElementById("timeline-wrap");
+  const sc = SCENARIOS[state.scenario || "base"];
+
+  const scenarioBar = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2.5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-semibold">Projected Fed Rate Timeline &amp; Cash Rotation Playbook (Dec 2026 – 2029+)</h2>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Live baseline: <strong>4.00%–4.25%</strong> (mid 4.125%, +25 bp hike Dec 9) &middot; EFFR 4.14% &middot; SOFR 4.17%</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        ${Object.values(SCENARIOS).map(s => `<button onclick="setScenario('${s.id}')" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] font-medium cursor-pointer ${s.id === sc.id ? "chip-active" : "bg-[var(--background)] text-[var(--foreground)]"}">${s.short}</button>`).join("")}
+      </div>
+    </div>
+    <div class="p-2.5 rounded-md bg-[var(--background)] border border-[var(--card-border)] text-xs leading-relaxed">
+      ${sc.callout}
+    </div>
+  </div>`;
+
+  const chartCard = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <div class="text-xs font-semibold">Projected Fed Funds Target Midpoint — ${sc.label}</div>
+      <div class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]">
+        <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-0.5 bg-[var(--primary)]"></span>Active Scenario</span>
+        <span class="flex items-center gap-1.5"><span class="inline-block w-4 border-t-2 border-dashed border-[var(--muted-foreground)]"></span>Dec 9 FOMC SEP Median</span>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      ${buildRateSvg(sc)}
+    </div>
+    <p class="text-xs text-[var(--muted-foreground)]">Sources: Federal Reserve Dec 9, 2026 Summary of Economic Projections (<code>fomcprojtabl20261209</code>, 18 participants; central tendency 2027: 4.6%–4.9%, 2028: 3.9%–4.6%) &amp; RateProbability OIS pricing as of Dec 19, 2026. Mid-year 2028 points interpolated linearly; Hawk/Dove paths are illustrative stress scenarios anchored to the 8/18 hawkish dots (4.875%) and growth-shock cuts.</p>
+  </div>`;
+
+  const phaseCards = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+    ${sc.phases.map(p => `<div class="p-3.5 rounded-lg bg-[var(--card)] border border-[var(--border)] flex flex-col gap-2 text-xs leading-relaxed">
+      <div class="border-b border-[var(--card-border)] pb-2">
+        <div class="flex items-center justify-between gap-1.5">
+          <div class="font-semibold text-sm text-[var(--foreground)]">${p.title}</div>
+          <span class="px-1.5 py-0.5 rounded font-medium whitespace-nowrap ${p.tone}">${p.window}</span>
+        </div>
+        <div class="text-xs font-medium tabular-nums text-[var(--primary)] mt-1">${p.band}</div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.trigger}</div>
+      </div>
+      <div class="space-y-1.5">
+        <div><span class="font-semibold text-[var(--success)]">&#9733; Qual / 0%-St:</span> ${p.qual}</div>
+        <div><span class="font-semibold text-[var(--success)]">&#9733; High-Tax NQ:</span> ${p.nonQual}</div>
+      </div>
+      <div class="mt-auto pt-2 border-t border-[var(--card-border)] space-y-1.5">
+        <div><span class="font-semibold text-[var(--warning)]">&#9650; Pivot signal:</span> ${p.signal}</div>
+        <div><span class="font-semibold text-[var(--error)]">&#10005; Avoid / Exit:</span> ${p.avoid}</div>
+      </div>
+    </div>`).join("")}
+  </div>`;
+
+  const cycleRows = CYCLE_MATRIX.map(([prod, ratings, note]) => `<tr>
+    <td class="py-2 pr-3 font-medium whitespace-nowrap">${prod}</td>
+    ${ratings.map(v => `<td class="py-2 px-1.5 text-center"><span class="inline-block w-[68px] py-0.5 rounded font-medium rating-${v}">${LABEL[v]}</span></td>`).join("")}
+    <td class="py-2 pl-3 text-[var(--muted-foreground)]">${note}</td>
+  </tr>`).join("");
+
+  const cycleTable = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <h3 class="text-sm font-semibold">Product &times; Rate-Cycle Phase Matrix</h3>
+      <span class="text-xs text-[var(--muted-foreground)]">Cross-check against Matrix Grid for state-tax overrides</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-3 font-medium min-w-[190px]">Product / Category</th>
+            <th class="py-1.5 px-1.5 text-center font-medium min-w-[84px]">Ph 1: Hiking</th>
+            <th class="py-1.5 px-1.5 text-center font-medium min-w-[84px]">Ph 2: Peak</th>
+            <th class="py-1.5 px-1.5 text-center font-medium min-w-[84px]">Ph 3: Cutting</th>
+            <th class="py-1.5 px-1.5 text-center font-medium min-w-[84px]">Ph 4: Neutral</th>
+            <th class="py-1.5 pl-3 font-medium min-w-[240px]">Rate-Cycle Mechanic</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--card-border)]">${cycleRows}</tbody>
+      </table>
+    </div>
+  </div>`;
+
+  const fomcRows = FOMC_2027.map(([dt, imp, delta, cum, prob, tone, note]) => `<tr>
+    <td class="py-2 pr-3 font-semibold whitespace-nowrap">${dt}</td>
+    <td class="py-2 px-2 text-right tabular-nums">${imp}</td>
+    <td class="py-2 px-2 text-right tabular-nums">${delta}</td>
+    <td class="py-2 px-2 text-right tabular-nums">${cum}</td>
+    <td class="py-2 px-2 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded font-medium rating-${tone}">${prob}</span></td>
+    <td class="py-2 pl-3 text-[var(--muted-foreground)]">${note}</td>
+  </tr>`).join("");
+
+  const fomcTable = `<div class="rounded-lg bg-[var(--card)] border border-[var(--border)] p-3.5 space-y-2">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+      <h3 class="text-sm font-semibold">2027 FOMC Meeting Calendar &amp; Market-Implied Odds</h3>
+      <span class="text-xs text-[var(--muted-foreground)]">Revised schedule (Fed Nov 12, 2026) &middot; OIS as of Dec 19, 2026</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-3 font-medium">Meeting Date</th>
+            <th class="py-1.5 px-2 text-right font-medium">Implied Rate</th>
+            <th class="py-1.5 px-2 text-right font-medium">&Delta; vs. Now</th>
+            <th class="py-1.5 px-2 text-right font-medium">Cum. Hikes</th>
+            <th class="py-1.5 px-2 text-center font-medium">Odds (25 bp step)</th>
+            <th class="py-1.5 pl-3 font-medium min-w-[260px]">Cash-Desk Watch</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--card-border)]">${fomcRows}</tbody>
+      </table>
+    </div>
+    <p class="text-xs text-[var(--muted-foreground)]"><strong>Schedule note:</strong> Per the Federal Reserve's Nov 12, 2026 press release, <strong>Oct 26–27, 2027</strong> is a broad strategy meeting with <em>no rate decision</em>, and <strong>Nov 16–17, 2027</strong> replaces the usual December decision. OIS pricing reflects market odds, not a guarantee — refresh quarterly alongside live yields.</p>
+  </div>`;
+
+  wrap.innerHTML = scenarioBar + chartCard + phaseCards + cycleTable + fomcTable;
+}
+
+function render() {
+  const arr = getFiltered();
+  const isTimeline = state.view === "timeline";
+  document.getElementById("state-kpis").classList.toggle("hidden", isTimeline);
+  document.getElementById("state-controls").classList.toggle("hidden", isTimeline);
+  document.getElementById("matrix-wrap").classList.toggle("hidden", state.view !== "matrix");
+  document.getElementById("buckets-wrap").classList.toggle("hidden", state.view !== "buckets");
+  document.getElementById("products-wrap").classList.toggle("hidden", state.view !== "products");
+  document.getElementById("timeline-wrap").classList.toggle("hidden", !isTimeline);
+  if (state.view === "matrix") renderMatrix(arr);
+  else if (state.view === "buckets") renderBuckets(arr);
+  else if (state.view === "products") renderProducts();
+  else renderTimeline();
+}
+
+function setBracket(b) {
+  state.bracket = b;
+  ["low","mid","high"].forEach(k => {
+    const el = document.getElementById("br-" + k);
+    el.className = "px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer " + (k === b ? "chip-active" : "bg-[var(--background)]");
+  });
+  render();
+}
+
+function setFilter(f) {
+  state.filter = f;
+  document.querySelectorAll("#filter-chips button").forEach(btn => {
+    btn.className = "px-2 py-1 rounded border border-[var(--border)] cursor-pointer " + (btn.dataset.f === f ? "chip-active" : "bg-[var(--background)]");
+  });
+  render();
+}
+
+function setView(v) {
+  state.view = v;
+  ["matrix","buckets","products","timeline"].forEach(k => {
+    const el = document.getElementById("view-" + k);
+    el.className = "px-2.5 py-1.5 rounded-md border border-[var(--border)] font-medium cursor-pointer " + (k === v ? "chip-active" : "bg-[var(--card)] text-[var(--foreground)]");
+  });
+  render();
+}
+
+function openQualModal(idx) {
+  const q = QUALIFIED[idx];
+  if (!q) return;
+  document.getElementById("m-title").textContent = q.name;
+  document.getElementById("m-rate").textContent = q.sub + " · Ratings invariant to current federal marginal bracket";
+  document.getElementById("m-badges").innerHTML = COLS.map(([k, lbl]) => {
+    const v = q.scores[k];
+    return `<div class="p-1.5 rounded border text-center rating-${v}">
+      <div class="font-medium truncate">${lbl}</div>
+      <div class="mt-0.5">${LABEL[v]}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("m-rec").textContent = q.rec;
+  document.getElementById("m-local").textContent = q.local;
+  document.getElementById("m-tsy").textContent = q.tsyRule;
+  document.getElementById("m-muni").textContent = q.muni;
+  document.getElementById("m-quirk").textContent = q.quirk;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function openModal(name) {
+  const r = RAW.find(x => x[0] === name);
+  if (!r) return;
+  const sc = computeRatings(r, state.bracket);
+  document.getElementById("m-title").textContent = r[0];
+  document.getElementById("m-rate").textContent = "Top 2026 Rate: " + r[2] + " · Active Bracket Lens: " + (state.bracket === "low" ? "≤24% Fed" : state.bracket === "mid" ? "32% Fed" : "35%+ / 37%+NIIT / Trust");
+  document.getElementById("m-badges").innerHTML = COLS.map(([k, lbl]) => {
+    const v = sc[k];
+    return `<div class="p-1.5 rounded border text-center rating-${v}">
+      <div class="font-medium truncate">${lbl}</div>
+      <div class="mt-0.5">${LABEL[v]}</div>
+    </div>`;
+  }).join("");
+  document.getElementById("m-rec").textContent = r[9];
+  document.getElementById("m-local").textContent = r[5];
+  document.getElementById("m-tsy").textContent = r[6];
+  document.getElementById("m-muni").textContent = r[7];
+  document.getElementById("m-quirk").textContent = r[8];
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modal").classList.add("hidden");
+}
+
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+function syncThemeBtn() {
+  const btn = document.getElementById("theme-toggle");
+  if (!btn) return;
+  btn.textContent = document.documentElement.classList.contains("dark") ? "Light" : "Dark";
+}
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem("cash-matrix-theme", isDark ? "dark" : "light"); } catch(e){}
+  syncThemeBtn();
+}
+syncThemeBtn();
+render();
+</script>
+</body>
+</html>
